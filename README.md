@@ -34,3 +34,19 @@ for distribution to clients.
 
 Keep an offline copy of the age key (and Ansible vault password): losing both
 the cluster and the key means losing the root CA.
+
+## Headlamp login
+
+The chart's built-in `headlamp` ServiceAccount is bound to `cluster-admin`.
+For administrator login, the separate `headlamp-admin-user` ServiceAccount is
+bound to `cluster-admin`. After Flux reconciles, create a 1-year login token
+on a server and paste it into Headlamp:
+
+```sh
+sudo k3s kubectl -n headlamp create token headlamp-admin-user --duration=8760h
+```
+
+Treat the token as a cluster-admin credential. To revoke access, remove the
+`headlamp-admin-user` ClusterRoleBinding or ServiceAccount and reconcile it
+with Flux; deleting the account invalidates its outstanding tokens without
+affecting the Headlamp application account.

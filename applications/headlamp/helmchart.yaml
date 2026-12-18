@@ -1,3 +1,4 @@
+---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -9,3 +10,6 @@ spec:
   version: "0.46.0"
   targetNamespace: headlamp
   createNamespace: true
+  valuesContent: |-
+    clusterRoleBinding:
+      clusterRoleName: cluster-admin

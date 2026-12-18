@@ -7,6 +7,13 @@ spec:
   valuesContent: |-
     deployment:
       replicas: 2
+    # Required anti-affinity leaves no node for a surge pod on a 2-node cluster:
+    # replace pods one at a time instead (the PDB keeps one serving).
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+        maxSurge: 0
     affinity:
       podAntiAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
