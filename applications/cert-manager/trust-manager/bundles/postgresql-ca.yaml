@@ -1,0 +1,22 @@
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: postgresql-ca
+spec:
+  sources:
+    - secret:
+        name: postgres-db-ca
+        key: ca.crt
+    - secret:
+        name: postgresql-intermediate-ca
+        key: ca.crt
+  target:
+    configMap:
+      key: ca.crt
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - postgresql
+            - vaultwarden

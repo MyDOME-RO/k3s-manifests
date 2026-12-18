@@ -1,0 +1,11 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: headlamp
+  namespace: kube-system
+spec:
+  chart: headlamp
+  repo: https://kubernetes-sigs.github.io/headlamp/
+  version: "0.46.0"
+  targetNamespace: headlamp
+  createNamespace: true

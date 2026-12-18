@@ -1,0 +1,21 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: trust-manager
+  namespace: kube-system
+spec:
+  chart: trust-manager
+  repo: https://charts.jetstack.io
+  version: v0.26.0
+  targetNamespace: cert-manager
+  createNamespace: false
+  failurePolicy: abort
+  valuesContent: |-
+    defaultPackage:
+      enabled: false
+    app:
+      trust:
+        namespace: postgresql
+      targetNamespaces:
+        - postgresql
+        - vaultwarden

@@ -1,0 +1,8 @@
+---
+# Encrypt only Secret payloads so metadata stays reviewable in Git.
+# Private key: .sops/age.agekey locally (Git-ignored); Ansible Vault
+# vault_flux_sops_age_key for the cluster's flux-system/sops-age Secret.
+creation_rules:
+  - path_regex: \.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd

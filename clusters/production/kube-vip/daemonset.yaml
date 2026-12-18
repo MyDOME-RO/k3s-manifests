@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kube-vip-services
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: kube-vip-services
+  template:
+    metadata:
+      labels:
+        app: kube-vip-services
+    spec:
+      hostNetwork: true
+      serviceAccountName: kube-vip-services
+      containers:
+        - name: kube-vip
+          image: ghcr.io/kube-vip/kube-vip:v1.3.2@sha256:50b25c001fe19628a932b42ec6f8ec31bb65a5e1811a723a57ceddbc5cd5aade
+          args: ["manager"]
+          env:
+            - name: vip_arp
+              value: "true"
+            - name: vip_interface
+              value: ens18
+            - name: vip_nodename
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: vip_subnet
+              value: "32"
+            - name: svc_enable
+              value: "true"
+            - name: svc_election
+              value: "true"
+            - name: lb_class_only
+              value: "true"
+            - name: lb_class_name
+              value: kube-vip.io/kube-vip-class
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN", "NET_RAW"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

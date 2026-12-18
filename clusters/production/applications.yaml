@@ -1,0 +1,126 @@
+---
+# K3s HelmCharts install CRDs asynchronously, so CRD consumers are split
+# into Flux Kustomizations ordered by dependsOn and Deployment health checks.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 10m0s
+  path: ./applications/cert-manager/controller
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: cert-manager
+      namespace: cert-manager
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: cert-manager-webhook
+      namespace: cert-manager
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: cert-manager-cainjector
+      namespace: cert-manager
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-pki
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cert-manager
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 5m0s
+  path: ./applications/cert-manager/pki
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # Root CA Secret is SOPS-encrypted; Ansible creates flux-system/sops-age.
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-certificates
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cert-manager-pki
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 5m0s
+  path: ./applications/cert-manager/certificates
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: trust-manager
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cert-manager
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 10m0s
+  path: ./applications/cert-manager/trust-manager/controller
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: trust-manager
+      namespace: cert-manager
+---
+# Not waited on: its source Secrets are created later by PostgreSQL resources.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: trust-manager-bundles
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: trust-manager
+  interval: 10m0s
+  retryInterval: 1m0s
+  path: ./applications/cert-manager/trust-manager/bundles
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: headlamp
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cert-manager-pki
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 5m0s
+  path: ./applications/headlamp
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

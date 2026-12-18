@@ -1,0 +1,44 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    deployment:
+      replicas: 2
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: traefik
+                app.kubernetes.io/instance: traefik-kube-system
+            topologyKey: kubernetes.io/hostname
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    accessLog:
+      enabled: true
+      format: json
+      fields:
+        defaultMode: drop
+        names:
+          DownstreamStatus: keep
+          Duration: keep
+          EntryPointName: keep
+          RequestMethod: keep
+          RouterName: keep
+          ServiceName: keep
+          StartUTC: keep
+        headers:
+          defaultMode: drop
+        queryParameters:
+          defaultMode: drop
+    service:
+      spec:
+        type: ClusterIP
+    providers:
+      kubernetesIngress:
+        publishedService:
+          pathOverride: kube-system/traefik-vip

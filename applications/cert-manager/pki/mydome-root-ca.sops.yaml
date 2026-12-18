@@ -1,0 +1,29 @@
+# Imported root CA: issued outside the cluster so it survives a rebuild.
+# Edit with: SOPS_AGE_KEY_FILE=.sops/age.agekey sops applications/cert-manager/pki/mydome-root-ca.sops.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+    name: mydome-root-ca-secret
+    namespace: cert-manager
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: kubernetes.io/tls
+stringData:
+    tls.crt: ENC[AES256_GCM,data:KJZFvhLfF/6bheateMhj9LF7JwV7Lyc+9fDev75HeIF5sx7wLqkocY2nr/QLKw8VmiRZJVXaymMl1yZi5wlzLBzXQ2GlF5nOay/xZ4DZr+nqXabmFDDfrLT4kPDpZkj/XM4YhWW+mk/uoDPD0LRRAkEQOG2+FiCQHRrKx+wRIudJCWnFQ3xWDTo1jf9WaWdSmWhZUiJW6WRcTHNCS9J5qGJSSBxBrQDwRHNlXAhp456jf8oZshhILG0EeKAX+x8hHn9giXj8VaJ6XPkdGdEGq1eI08ZGOX7mupFEfWTitzWZjT5aaOwQw6H8Z1zTPewC9nFTIIkqijAmvMmh7fnUKTq66ONZ2yk+TCD6iEt/8zFOoI76YVqoW2nTQu8aZH6R3IJdKJeKcOboMuCXW5JkNeJ+bkw+EKNAteV7SNTZCFlaMW+epAHKYwG6ZfFtZ4v1z+sl11C2+QvL8Mplo2F5llfkdPX9j6SB5WDluveVqOrQGPgQSlgkCp8U8PbE6Qgt0HcsDHXD2FZIb75B2XYKWob7T9bdaRQm9DPDAmfYILWaKLu33UdWYvSA+ow24F8SB5VWirudwo0p0lGKRTaUGD40u2/MVdEIgthat/nZ85SHAOAYI15F1LBajiIZa0VCwkdaQmKcfILEDF+8wl9NzeQiIWyFU7tTSt+TNdQwOefpEz5a5uiI6CwCq5B+jBl42JJ6CpkfU4Xhi3uKQGl6DpvwpkIxS4I4NIq9lDxeiTW56rksLcQAxG0Zf2ioZTmEjKRV/J4pL17PEHvryRC0a79at6kFCd9XnFd+LxP1pfmImYRssWk7SO5Poj78axQPDy/ATL2uZTheHfRppbKophHWfBzsKGibav8ZfXn5A7YVNQgHjQpzduNcO11Wm4XcSJJTb6Bzy0+H5tbE62dqQ0xLP0hdt6HORgYocL5dMYBOg57sNkjktsxnewhhqRRA0PbKtt69XdmGW7rajZcD6XLVSb+7QkF6tqsh74VxInKDPVuFO0Wo7C8hj+MFmOCKKxFsCxhqD1EYa2u5kB7yCNQMtunOZrEiNwdFGaSo/sUqDRXXbgk0k9WnK89aEWm0tB2GdOERXHn+d2S8sYMLjXEXdYMKZ3KydqpjlD9PWMu/K851QlNKhmofl2i10af4bs1M/NeYSFlPLm8=,iv:3KgDUhz3G1zVVVQaqwXIRjDmPIXqK8AU8CubIyFF7yo=,tag:82FmsQ36JPmfJrXbi4s+sQ==,type:str]
+    ca.crt: ENC[AES256_GCM,data:/v9rdF0ICHcbtpomFoPCH8THMOS1Zlbq5Go8Yr+/NFeWAtwXCe73GyWdrM4V6N7CxAfa5VpCO4YBh+I1dFPPCEYYgvXnzUA54AtBsuq+Dq5267iNOjoXeFiXiAHVaRVUMQcHVUHaq/1YkQxwPsc1JJ6yDkzjhWlOyRf5aTbko2/tN5rOXX4FKvAxUrPPWum4PbY6A+uGKUvuNsjnbzsAvPiCk0/Zrq4FUVy/csgfc3m+Jxu9GY7Ft1dfbmVUJqlt8V4ej52mCUBWMWxD1bRS6i1yGRO6C/+RL+rauDEKlqbJeJkNWvncBmwCaGI2+sqiHpeNsLHdB4YDa++jGUJqtivZLqgJ/EOshf5pKDGSQm6mG57gkdTbnIXglnoRAp0/6UYMV3qS+M9lV75K7R+5VbCILh+AAI4UM7P12xoR80am+eJwl0LcBMH/YFm92+t5Scheyt6vR3iTNhiPPeGRFQma1iz9NmeCstzZ4kZiZzYbympja7wySc8bm9P9Ypa9i6n81roYP2iua4M6bZLbbTgGd0FWnPOP39Vhte1uIs9d4rXLj4PniHVILn733QQUQ0hr98hQBs7VsNdlycrgcQk8157xAXt+rKC4Q1Hq1nPZ9CxRK7Vmh0z2jAFdwuZhMmaQWUj5LxXQI2S2Sf9GzLk9rLJ4E86vjCWqkRYzAYce6F540jsnaO14UzCUEybWP1lQqz5+VDl8RFBCaya0x2GavX+DET+pAGtXbhes9E4vb5mtXG5SlVsZwWnuvDhOEepnqaPgmFqUg/zyoHf/ZibJoQW5azoSe+aDT9NJWu12p1NPq7oWWRbdPrGOj9PQSdaT9+SDAn7oLLUKTdDLnOe9N0ujijmmPff2tpi2EYdHIJ67zmHODTsN4sVVocFUFIApYUJ7PAu/ONNlhPaaWgiys8Iy/CmycdGGHS15qIHZedoAfvqRIJ6b2AO4Xwn5p0/KyTJwiUMdzXQfHoaHWwBHErmiLx/U2jcFs03FT9LW+dF1w10P1lhQATEPp9YRkJbhn7JsRItXLnFBXOIDT5J/hK4xIymapDXv0dG8Low/WE+o1en2ce2OQ4VZy1fzAJAOKaXQgh1MlmdTPnA2UUlSEGsObqq41MiGzBSuLJZOeNQJPi+aqD/y4Z0ZxQkzvXwT4Zt1R0FmvnM=,iv:xPeSZfNy8UKNxrwVLFN9kR71l8QPdPrOXm6MV8Z/j4I=,tag:IX/mINkJj+cRefyzkWzM6w==,type:str]
+    tls.key: ENC[AES256_GCM,data:naItZaCenzppuqjfF6ntl+tuIABFnMhgb5XpzUuwEnRXK3Pi+pM6VnKckj2u8Gld9XDmOe+J2I3PRIR1YrSPS3nEoC2rrRZK5NX3QnqPHi1+I+eE6Vumwvf6/JB/so5BLDe8VGla4wqve1cZQAEysg7kv7cFgsDUSt2HC3L1sUBEjfg5cnTe56hgXZXABed8ohsJ05QgD9+5O5Ou3s3gZespT26Wn1tA5WzxtUp1WG+U009x4pw5KkXHyNhV4pLC67/ioeTRfw7ENwiDJKaMw+Yg0V20ZrLkWX2yM1KprZYNwxQvVe0pGePGuwqp447VYo5Ho9wZZoMS8I153TAT9xZuFee4Z3SjVcKVAGsP7kXAhefSBjj+nBlBcsLyflUfPUAHEZajeITKnInzWQ9+xqc3,iv:G4oIEPAirGKGhRYeBxi33CUpB5tKy45IqYbtt8qgq6s=,tag:OYzXxBRzYAuak2QqOgB1zA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBTZk1aemxnR3NrODUzNFZo
+            VjN5dXduYzAwQ2JIa01yOVBGWHROTnBYRkRRClNvcDRFT0VicWFCZzJleStBaGth
+            UHBrRVJuaCsrY1FTQjM1K1d2akZqM1kKLS0tIHBhQWR6SmJFOXdQUklPU2o2YmpD
+            c2FMN1c5SUdQMW91cnVXVDRsQUVjamcKDWlQfAvkMGaVUNAB8w4dio4pIjxAWqc5
+            I1KSbMx5ZPhrkOFoCkKlYY3r2lH1HsqfpdFWuJPtr75tJ1mvsn6few==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-17T23:58:32Z"
+    mac: ENC[AES256_GCM,data:MGWv0slVlJ17EQXWVul/0Q1Hr5qIU0EWbXip9uGobXptB3aXaHrbqdqVWKPtOIcHuYt1Dg5qdkQMcBlziG0s7VQj6UYfEt3uPCcr9RzcX6SHF577bK0opHNg2kbZNKdaEri2i/GYsTz2s9RjM8cEgkSjsLwgz5mmaNCCOWIx77g=,iv:2wCaBiqK3JzZI2zwcP+fZY/wZznJSTKq1Tnqhqy8Nuw=,tag:IObqWbuLCJguFxzxqqSZlA==,type:str]
+    version: 3.13.3

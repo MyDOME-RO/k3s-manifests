@@ -1,0 +1,85 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: headlamp
+  namespace: headlamp
+  annotations:
+    cert-manager.io/cluster-issuer: "k3s-traefik-issuer"
+    cert-manager.io/subject-organizations: "MyDOME"
+    cert-manager.io/subject-organizationalunits: "Infrastructure"
+    cert-manager.io/subject-countries: "RO"
+    cert-manager.io/subject-provinces: "Bucharest"
+    cert-manager.io/subject-localities: "Bucharest"
+    cert-manager.io/email-sans: "office@mydome.ro"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+      - headlamp.k3s.mydome.ro
+      - headlamp.mydome.ro
+    secretName: headlamp-k3s-mydome-tls
+  rules:
+  - host: headlamp.k3s.mydome.ro
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: headlamp
+            port:
+              number: 80
+  - host: headlamp.mydome.ro
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: headlamp
+            port:
+              number: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: headlamp
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: headlamp-http
+  namespace: headlamp
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: headlamp-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: headlamp.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: headlamp
+                port:
+                  number: 80
+    - host: headlamp.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: headlamp
+                port:
+                  number: 80

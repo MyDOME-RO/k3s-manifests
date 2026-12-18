@@ -1,0 +1,53 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ca-certificates-http
+  namespace: cert-manager
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: certificates.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ca-certificates
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ca-certificates-https
+  namespace: cert-manager
+  annotations:
+    cert-manager.io/cluster-issuer: "k3s-traefik-issuer"
+    cert-manager.io/subject-organizations: "MyDOME"
+    cert-manager.io/subject-organizationalunits: "Infrastructure"
+    cert-manager.io/subject-countries: "RO"
+    cert-manager.io/subject-provinces: "Bucharest"
+    cert-manager.io/subject-localities: "Bucharest"
+    cert-manager.io/email-sans: "office@mydome.ro"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - certificates.k3s.mydome.ro
+      secretName: ca-certificates-web-tls
+  rules:
+    - host: certificates.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ca-certificates
+                port:
+                  number: 80

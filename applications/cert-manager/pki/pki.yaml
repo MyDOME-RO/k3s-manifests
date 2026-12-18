@@ -1,0 +1,73 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: mydome-root-issuer
+spec:
+  ca:
+    secretName: mydome-root-ca-secret
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: intermediate-ca-1-traefik
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: "MyDOME K3s Traefik Intermediate CA"
+  subject:
+    countries:
+      - RO
+    localities:
+      - Bucharest
+    organizations:
+      - MyDOME
+    organizationalUnits:
+      - IT
+  emailAddresses:
+    - office@mydome.ro
+  secretName: intermediate-ca-1-secret
+  duration: 43800h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: mydome-root-issuer
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: k3s-traefik-issuer
+spec:
+  ca:
+    secretName: intermediate-ca-1-secret
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: intermediate-ca-2-external
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: "MyDOME K3s External ACME & Web Intermediate CA"
+  subject:
+    countries:
+      - RO
+    localities:
+      - Bucharest
+    organizations:
+      - MyDOME
+    organizationalUnits:
+      - IT
+  emailAddresses:
+    - office@mydome.ro
+  secretName: intermediate-ca-2-secret
+  duration: 43800h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: mydome-root-issuer
+    kind: ClusterIssuer

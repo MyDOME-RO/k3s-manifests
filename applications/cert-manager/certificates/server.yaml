@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ca-certificates-nginx
+  namespace: cert-manager
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      server_name _;
+      root /certificates;
+      autoindex on;
+      default_type application/x-pem-file;
+      server_tokens off;
+      add_header Cache-Control "no-store" always;
+      add_header X-Content-Type-Options "nosniff" always;
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ca-certificates
+  namespace: cert-manager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ca-certificates
+  template:
+    metadata:
+      labels:
+        app: ca-certificates
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.28.2-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: certificates
+              mountPath: /certificates
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: ca-certificates-nginx
+        - name: certificates
+          projected:
+            defaultMode: 0444
+            sources:
+              - secret:
+                  name: mydome-root-ca-secret
+                  items:
+                    - key: tls.crt
+                      path: root-ca.pem
+              - secret:
+                  name: intermediate-ca-1-secret
+                  items:
+                    - key: tls.crt
+                      path: intermediate-ca-1-traefik.pem
+              - secret:
+                  name: intermediate-ca-2-secret
+                  items:
+                    - key: tls.crt
+                      path: intermediate-ca-2-external.pem
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ca-certificates
+  namespace: cert-manager
+spec:
+  selector:
+    app: ca-certificates
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
