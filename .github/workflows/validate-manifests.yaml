@@ -24,7 +24,7 @@ jobs:
       # renovate: datasource=github-releases depName=yannh/kubeconform
       KUBECONFORM_VERSION: "v0.7.0"
       # renovate: datasource=github-releases depName=helm/helm
-      HELM_VERSION: "v3.20.2"
+      HELM_VERSION: "v3.22.2"
       # renovate: datasource=github-releases depName=rhysd/actionlint
       ACTIONLINT_VERSION: "v1.7.12"
     steps:
