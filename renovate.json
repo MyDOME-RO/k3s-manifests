@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "automerge": false,
+  "prConcurrentLimit": 4,
+  "ignorePaths": ["**/gotk-components.yaml"],
+  "flux": {
+    "managerFilePatterns": ["/^(clusters|infrastructure)/.*\\.ya?ml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^(clusters|infrastructure)/.*\\.ya?ml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "chart:\\s*(?<depName>[^\\s]+)\\s+repo:\\s*(?<registryUrl>https?://[^\\s]+)\\s+version:\\s*[\"']?(?<currentValue>[^\\s\"']+)"
+      ],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.*\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: [\"'](?<currentValue>[^\"']+)[\"']"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set",
+        "ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller"
+      ],
+      "groupName": "ARC charts"
+    }
+  ]
+}

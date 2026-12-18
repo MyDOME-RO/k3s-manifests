@@ -18,6 +18,15 @@ jobs:
     name: YAML, Kustomize and schemas
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # renovate: datasource=github-releases depName=kubernetes/kubernetes
+      KUBERNETES_VERSION: "v1.36.7"
+      # renovate: datasource=github-releases depName=yannh/kubeconform
+      KUBECONFORM_VERSION: "v0.7.0"
+      # renovate: datasource=github-releases depName=helm/helm
+      HELM_VERSION: "v3.20.2"
+      # renovate: datasource=github-releases depName=rhysd/actionlint
+      ACTIONLINT_VERSION: "v1.7.12"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,27 +38,39 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/manifest-venv"
-          "$RUNNER_TEMP/manifest-venv/bin/pip" install 'PyYAML==6.0.3' 'yamllint==1.37.1'
+          "$RUNNER_TEMP/manifest-venv/bin/pip" install -r requirements-ci.txt
           echo "$RUNNER_TEMP/manifest-venv/bin" >> "$GITHUB_PATH"
 
           mkdir -p "$RUNNER_TEMP/manifest-bin"
           cd "$RUNNER_TEMP/manifest-bin"
           curl --fail --silent --show-error --location --retry 3 -o kubectl \
-            https://dl.k8s.io/release/v1.36.7/bin/linux/amd64/kubectl
+            "https://dl.k8s.io/release/${KUBERNETES_VERSION}/bin/linux/amd64/kubectl"
           curl --fail --silent --show-error --location --retry 3 -o kubectl.sha256 \
-            https://dl.k8s.io/release/v1.36.7/bin/linux/amd64/kubectl.sha256
+            "https://dl.k8s.io/release/${KUBERNETES_VERSION}/bin/linux/amd64/kubectl.sha256"
           echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
           chmod +x kubectl
 
-          curl --fail --silent --show-error --location --retry 3 -o kubeconform.tar.gz \
-            https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz
-          echo 'c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  kubeconform.tar.gz' | sha256sum --check
-          tar -xzf kubeconform.tar.gz kubeconform
+          curl --fail --silent --show-error --location --retry 3 -O \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo 'c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  kubeconform-linux-amd64.tar.gz' | sha256sum --check
+          tar -xzf kubeconform-linux-amd64.tar.gz kubeconform
+
+          helm_archive="helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 -O "https://get.helm.sh/${helm_archive}"
+          echo "258e830a9e613c8a7a302d6059b4bb3b9758f2f3e1bb8ea0d707ce10a9a72fea  ${helm_archive}" | sha256sum --check
+          tar -xzf "$helm_archive" linux-amd64/helm
+          mv linux-amd64/helm ./helm
+
+          actionlint_archive="actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 -O \
+            "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/${actionlint_archive}"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  ${actionlint_archive}" | sha256sum --check
+          tar -xzf "$actionlint_archive" actionlint
           echo "$RUNNER_TEMP/manifest-bin" >> "$GITHUB_PATH"
 
           curl --fail --silent --show-error --location --retry 3 \
             -o "$RUNNER_TEMP/kubernetes-openapi.json" \
-            https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.7/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json
+            "https://raw.githubusercontent.com/kubernetes/kubernetes/${KUBERNETES_VERSION}/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json"
 
       - name: Check YAML syntax and duplicate keys
         run: |
@@ -58,5 +79,11 @@ jobs:
       - name: Test validation helpers
         run: python3 -m unittest discover -s tests -v
 
+      - name: Check GitHub Actions workflows
+        run: actionlint
+
       - name: Build and validate all Kustomize targets
-        run: python3 scripts/validate_manifests.py "$RUNNER_TEMP/kubernetes-openapi.json"
+        run: python3 scripts/validate_manifests.py "$RUNNER_TEMP/kubernetes-openapi.json" "${KUBERNETES_VERSION#v}"
+
+      - name: Render and validate Helm charts
+        run: python3 -m scripts.validate_helm "$RUNNER_TEMP/kubernetes-openapi.json" "${KUBERNETES_VERSION#v}"

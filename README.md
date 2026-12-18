@@ -5,14 +5,28 @@ Kubernetes manifests for the MyDOME K3s cluster.
 ## Manifest validation
 
 The GitHub Actions workflow runs on pull requests, pushes to `main`, and manual
-dispatch. It checks YAML syntax and duplicate keys, tests the validation
-helpers, builds every Kustomize target, checks local Flux source paths, and
-validates rendered Kubernetes and custom resources against pinned schemas.
-Unknown schemas fail validation. The Kubernetes version is pinned to 1.36.7.
+dispatch. It checks YAML syntax, duplicate keys, Actions workflows, and
+unencrypted Kubernetes Secret payloads in tracked YAML and Kustomize output.
+It tests the validation helpers, checks local Flux source paths, and builds
+every Kustomize target. It also renders the repository's Flux HelmReleases and
+K3s HelmCharts using their configured chart versions and inline values. Rendered
+resources are checked against pinned schemas; unknown schemas fail validation.
+The Kubernetes version is pinned in the workflow.
 
 CI does not receive the SOPS age key. It checks the encrypted Secret's
-structure, but cannot verify the decrypted values or SOPS MAC. Helm chart
-contents, live cluster compatibility, and reconciliation are not tested.
+structure, but cannot verify the decrypted values or SOPS MAC. The Secret
+check does not scan arbitrary strings for credentials. Helm rendering is
+offline with respect to the cluster; external values, live cluster
+compatibility, chart reconciliation, and the bundled K3s Traefik chart are not
+tested.
+
+Renovate is configured to propose updates to Actions, charts, container images,
+and CI dependencies. Install the [Renovate GitHub App](https://github.com/apps/renovate)
+for this repository to enable those PRs. Generated Flux bootstrap manifests
+are excluded; update them using the cluster's Flux bootstrap process. Updates
+to Kubernetes may also require updating the pinned Kubernetes schema revision.
+When updating Helm, kubeconform, or actionlint, verify and update their pinned
+Linux archive checksums in the same PR.
 
 ## kube-vip and ServiceLB
 

@@ -1,8 +1,43 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.validate_manifests import check_flux_path, prepare_document
+from scripts.validate_manifests import check_flux_path, check_secret, check_tracked_secrets, prepare_document
+
+
+class SecretTests(unittest.TestCase):
+    def test_plaintext_and_base64_secret_payloads_fail(self):
+        for field in ("data", "stringData"):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    check_secret({"apiVersion": "v1", "kind": "Secret", field: {"key": "c2VjcmV0"}}, "test")
+
+    def test_sops_secret_rejects_mixed_plaintext(self):
+        encrypted = "ENC[AES256_GCM,data:a,iv:b,tag:c,type:str]"
+        secret = {"apiVersion": "v1", "kind": "Secret", "sops": {"mac": encrypted},
+                  "stringData": {"encrypted": encrypted}}
+        check_secret(secret, "test")
+        secret["stringData"]["plaintext"] = "value"
+        with self.assertRaises(ValueError):
+            check_secret(secret, "test")
+
+    def test_nested_list_secret_is_checked(self):
+        resource = {"kind": "List", "items": [
+            {"apiVersion": "v1", "kind": "Secret", "stringData": {"key": "value"}}
+        ]}
+        with self.assertRaises(ValueError):
+            check_secret(resource, "test")
+
+    def test_tracked_secret_not_referenced_by_kustomize_is_checked(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "unreferenced.yaml"
+            path.write_text("apiVersion: v1\nkind: Secret\nstringData:\n  key: plaintext\n")
+            with patch("scripts.validate_manifests.ROOT", root), \
+                    patch("scripts.validate_manifests.tracked_yaml_paths", return_value=[path]):
+                with self.assertRaises(ValueError):
+                    check_tracked_secrets()
 
 
 class PrepareDocumentTests(unittest.TestCase):

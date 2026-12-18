@@ -2,6 +2,7 @@
 """Build and validate the repository's Kustomize manifests."""
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,6 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-KUBERNETES_VERSION = "1.36.7"
 KUBERNETES_SCHEMAS = (
     "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/"
     "d1c4696e4196b30341bd6831f1eaead0585ce936/"
@@ -26,6 +26,47 @@ CRD_SCHEMA_NAME = (
     "io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1."
     "CustomResourceDefinition"
 )
+SOPS_VALUE = re.compile(r"^ENC\[AES256_GCM,data:[^\]]*,iv:[^\]]*,tag:[^\]]*,type:[^\]]+\]$")
+
+
+def check_secret(document, source):
+    if document.get("kind") == "List":
+        for item in document.get("items", []):
+            if isinstance(item, dict):
+                check_secret(item, source)
+        return
+    if document.get("apiVersion") != "v1" or document.get("kind") != "Secret":
+        return
+    payloads = [document.get(key) for key in ("data", "stringData") if document.get(key)]
+    if not payloads:
+        return
+    sops = document.get("sops")
+    if not isinstance(sops, dict) or not SOPS_VALUE.fullmatch(str(sops.get("mac", ""))):
+        raise ValueError(f"Secret payload in {source} is not SOPS-encrypted")
+    for payload in payloads:
+        if not isinstance(payload, dict) or any(
+            not isinstance(value, str) or not SOPS_VALUE.fullmatch(value)
+            for value in payload.values()
+        ):
+            raise ValueError(f"Secret payload in {source} contains unencrypted values")
+
+
+def tracked_yaml_paths():
+    files = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.yaml", "*.yml"],
+        cwd=ROOT, check=True, stdout=subprocess.PIPE,
+    ).stdout.decode().split("\0")
+    return [ROOT / name for name in filter(None, files)]
+
+
+def check_tracked_secrets():
+    for path in tracked_yaml_paths():
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8") as source:
+            for document in yaml.safe_load_all(source):
+                if isinstance(document, dict):
+                    check_secret(document, str(path.relative_to(ROOT)))
 
 
 def prepare_document(document):
@@ -66,22 +107,42 @@ def check_flux_path(document, root):
         raise ValueError(f"Flux Kustomization path is missing or outside the repository: {path}")
 
 
-def main(openapi_file):
+def prepare_schemas(temp, openapi_file):
+    schema_dir = temp / "schemas"
+    schema_path = schema_dir / "apiextensions.k8s.io/customresourcedefinition_v1.json"
+    schema_path.parent.mkdir(parents=True)
+    with open(openapi_file, encoding="utf-8") as source:
+        components = json.load(source)["components"]
+    if CRD_SCHEMA_NAME not in components["schemas"]:
+        raise ValueError("Kubernetes OpenAPI document has no CRD schema")
+    schema_path.write_text(
+        json.dumps({"$ref": f"#/components/schemas/{CRD_SCHEMA_NAME}", "components": components}),
+        encoding="utf-8",
+    )
+    cache = temp / "cache"
+    cache.mkdir()
+    return schema_dir, cache
+
+
+def validate_resources(documents, schema_dir, cache, kubernetes_version):
+    local_schema = str(schema_dir / "{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
+    normalized = "\n---\n".join(json.dumps(prepare_document(doc)) for doc in documents)
+    subprocess.run(
+        [
+            "kubeconform", "-strict", "-summary", "-cache", str(cache),
+            "-kubernetes-version", kubernetes_version,
+            "-schema-location", local_schema,
+            "-schema-location", KUBERNETES_SCHEMAS,
+            "-schema-location", CRD_SCHEMAS,
+        ],
+        input=normalized, text=True, check=True,
+    )
+
+
+def main(openapi_file, kubernetes_version):
+    check_tracked_secrets()
     with tempfile.TemporaryDirectory(prefix="manifest-validation-") as temp:
-        temp = Path(temp)
-        schema_path = temp / "schemas/apiextensions.k8s.io/customresourcedefinition_v1.json"
-        schema_path.parent.mkdir(parents=True)
-        with open(openapi_file, encoding="utf-8") as source:
-            components = json.load(source)["components"]
-        if CRD_SCHEMA_NAME not in components["schemas"]:
-            raise ValueError("Kubernetes OpenAPI document has no CRD schema")
-        schema_path.write_text(
-            json.dumps({"$ref": f"#/components/schemas/{CRD_SCHEMA_NAME}", "components": components}),
-            encoding="utf-8",
-        )
-        cache = temp / "cache"
-        cache.mkdir()
-        local_schema = str(temp / "schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
+        schema_dir, cache = prepare_schemas(Path(temp), openapi_file)
         kustomizations = sorted(
             path for name in ("kustomization.yaml", "kustomization.yml", "Kustomization")
             for path in ROOT.rglob(name)
@@ -101,24 +162,15 @@ def main(openapi_file):
             for document in documents:
                 if not isinstance(document, dict):
                     raise ValueError(f"Non-object resource in {directory.relative_to(ROOT)}")
+                check_secret(document, str(directory.relative_to(ROOT)))
                 check_flux_path(document, ROOT)
-            normalized = "\n---\n".join(json.dumps(prepare_document(doc)) for doc in documents)
-            subprocess.run(
-                [
-                    "kubeconform", "-strict", "-summary", "-cache", str(cache),
-                    "-kubernetes-version", KUBERNETES_VERSION,
-                    "-schema-location", local_schema,
-                    "-schema-location", KUBERNETES_SCHEMAS,
-                    "-schema-location", CRD_SCHEMAS,
-                ],
-                input=normalized, text=True, check=True,
-            )
+            validate_resources(documents, schema_dir, cache, kubernetes_version)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: python3 scripts/validate_manifests.py <kubernetes-openapi.json>")
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: python3 scripts/validate_manifests.py <kubernetes-openapi.json> <kubernetes-version>")
     try:
-        main(sys.argv[1])
+        main(sys.argv[1], sys.argv[2])
     except (OSError, ValueError, KeyError, yaml.YAMLError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"Manifest validation failed: {error}") from error

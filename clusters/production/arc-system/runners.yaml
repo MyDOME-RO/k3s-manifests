@@ -33,6 +33,10 @@ spec:
 
     githubConfigSecret: arc-github-auth
 
+    controllerServiceAccount:
+      name: arc-controller-gha-rs-controller
+      namespace: arc-system
+
     runnerScaleSetName: mydome-k3s
 
     minRunners: 0
