@@ -13,3 +13,5 @@ spec:
   valuesContent: |-
     clusterRoleBinding:
       clusterRoleName: cluster-admin
+    config:
+      unsafeUseServiceAccountToken: true
