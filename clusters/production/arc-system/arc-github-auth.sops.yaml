@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: arc-github-auth
+    namespace: arc-system
+type: Opaque
+stringData:
+    github_app_id: ENC[AES256_GCM,data:v4Rwg5Na8Q==,iv:VRP8yIYCW/6T0shm3o7ikZhXl9yapcwqg0PST98Ng5c=,tag:J4iDMzjeit3KDOnj0Vbeyg==,type:str]
+    github_app_installation_id: ENC[AES256_GCM,data:vcpteBVCG/x2,iv:/tJNAAutGFB9vpsKBiYQmrv6EoevunJDoQaiVU4FzpI=,tag:/hBbWbIor48fxMjpnQGTFQ==,type:str]
+    github_app_private_key: ENC[AES256_GCM,data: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,iv:ThFnlwYUeW/zAkHdMzJoo2Sqsg8OHdUsHEeFnhc2I7s=,tag:W//ZvRgrAqyLJnfGx667Fw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBHZTZuL1JwRkhzWldUY3pm
+            RjdoMUJ5VEs0Qzd4TWZBbC9BM0xyTkFCM1dRCnNwUmlpOTd5VHRxbjZWVzMzclcw
+            aVlpT2VzZ2tHbXdkN1J4aVFseUxhdDQKLS0tIC9rWVE4VGxDbUpPN1hxajkvcWhV
+            dk9pWFN3dE5uaXByZC91WTdTbUJVYlUKdv+1pWCQZ08N7RI2l0EYD/P7GHzMeK3F
+            N5EoGimO0/TUctR1PU2Ylv+OZ4dUZADuZJRTLQq88N9QgtfO/M9PhA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-18T19:59:47Z"
+    mac: ENC[AES256_GCM,data:k7ShRim4JBKlYeOfXZOvBxCF6KC7iL606f9KL4cf08aUz3XCjg0k2Qk+ZLcWfSqb9UG6nHtRc5od2o/cEXqRGnOOH+KmRY2IMzZ9MqyXiSc1LF9HkiALhdp6JB1R7vyp+C0SzuDVQhwXV4KR8N0vSztyuB+qISHh/iU3CluI6Ls=,iv:Cqcy3Kaw11OpbSzwzSaBdvG35gdPgfT7thgYVcKSrlo=,tag:3ubeKwp/MwGR0wja8uaN+A==,type:str]
+    version: 3.13.3
