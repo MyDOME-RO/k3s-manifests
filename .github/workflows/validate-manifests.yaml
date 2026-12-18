@@ -24,7 +24,7 @@ jobs:
       # renovate: datasource=github-releases depName=yannh/kubeconform
       KUBECONFORM_VERSION: "v0.7.0"
       # renovate: datasource=github-releases depName=helm/helm
-      HELM_VERSION: "v3.20.2"
+      HELM_VERSION: "v3.22.2"
       # renovate: datasource=github-releases depName=rhysd/actionlint
       ACTIONLINT_VERSION: "v1.7.12"
     steps:
@@ -57,7 +57,7 @@ jobs:
 
           helm_archive="helm-${HELM_VERSION}-linux-amd64.tar.gz"
           curl --fail --silent --show-error --location --retry 3 -O "https://get.helm.sh/${helm_archive}"
-          echo "258e830a9e613c8a7a302d6059b4bb3b9758f2f3e1bb8ea0d707ce10a9a72fea  ${helm_archive}" | sha256sum --check
+          echo "ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd  ${helm_archive}" | sha256sum --check
           tar -xzf "$helm_archive" linux-amd64/helm
           mv linux-amd64/helm ./helm
 
