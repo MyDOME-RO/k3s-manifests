@@ -15,8 +15,9 @@ kube-proxy from routing traffic to the VIP.
 
 After the K3s restart phase, the playbook pauses for 60 seconds before Flux
 bootstrap. It then waits for the kube-vip DaemonSet to exist, restarts it once
-per cluster to republish service VIPs, and waits for the rollout to complete.
-These recovery steps are skipped in Ansible check mode.
+per cluster to republish service VIPs, waits for the rollout, and verifies that
+`traefik-vip` again reports `172.16.11.110`. These steps are skipped in Ansible
+check mode.
 
 ## Secrets (SOPS + age)
 
@@ -31,7 +32,7 @@ into that file with mode `0600`.
 
 ```sh
 export SOPS_AGE_KEY_FILE="$PWD/.sops/age.agekey"
-sops edit applications/cert-manager/pki/mydome-root-ca.sops.yaml  # edit
+sops edit infrastructure/cert-manager/pki/mydome-root-ca.sops.yaml  # edit
 sops encrypt -i path/to/new-secret.sops.yaml                      # new file
 ```
 
@@ -40,12 +41,12 @@ A Kustomization that applies encrypted files needs
 
 ## Root CA
 
-`applications/cert-manager/pki/mydome-root-ca.sops.yaml` holds the MyDOME K3s
+`infrastructure/cert-manager/pki/mydome-root-ca.sops.yaml` holds the MyDOME K3s
 Root CA (ECDSA P-384, valid until 2046-12-17, `pathlen:1`). It was generated
 outside the cluster, so a rebuilt cluster keeps the same root and clients keep
 trusting it. cert-manager only uses it through the `mydome-root-issuer`
 ClusterIssuer to sign the intermediates; it never renews the root itself.
-The public certificate is `applications/cert-manager/pki/mydome-root-ca.crt`
+The public certificate is `infrastructure/cert-manager/pki/mydome-root-ca.crt`
 for distribution to clients.
 
 Keep an offline copy of the age key (and Ansible vault password): losing both

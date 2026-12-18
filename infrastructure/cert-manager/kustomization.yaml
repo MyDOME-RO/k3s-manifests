@@ -1,6 +1,6 @@
 ---
 # Aggregate for local `kubectl kustomize` validation only. Flux reconciles each
-# subtree separately (clusters/production/applications.yaml) because pki,
+# subtree separately (clusters/production/infrastructure.yaml) because pki,
 # certificates and bundles need CRDs installed by the HelmCharts.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

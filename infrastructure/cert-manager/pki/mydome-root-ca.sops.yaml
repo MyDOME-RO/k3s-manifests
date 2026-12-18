@@ -1,5 +1,5 @@
 # Imported root CA: issued outside the cluster so it survives a rebuild.
-# Edit with: SOPS_AGE_KEY_FILE=.sops/age.agekey sops applications/cert-manager/pki/mydome-root-ca.sops.yaml
+# Edit with: SOPS_AGE_KEY_FILE=.sops/age.agekey sops infrastructure/cert-manager/pki/mydome-root-ca.sops.yaml
 apiVersion: v1
 kind: Secret
 metadata:
