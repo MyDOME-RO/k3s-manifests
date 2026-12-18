@@ -2,6 +2,18 @@
 
 Kubernetes manifests for the MyDOME K3s cluster.
 
+## Manifest validation
+
+The GitHub Actions workflow runs on pull requests, pushes to `main`, and manual
+dispatch. It checks YAML syntax and duplicate keys, tests the validation
+helpers, builds every Kustomize target, checks local Flux source paths, and
+validates rendered Kubernetes and custom resources against pinned schemas.
+Unknown schemas fail validation. The Kubernetes version is pinned to 1.36.7.
+
+CI does not receive the SOPS age key. It checks the encrypted Secret's
+structure, but cannot verify the decrypted values or SOPS MAC. Helm chart
+contents, live cluster compatibility, and reconciliation are not tested.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment

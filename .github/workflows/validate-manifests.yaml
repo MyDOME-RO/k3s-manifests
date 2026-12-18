@@ -1,0 +1,62 @@
+name: Validate manifests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manifests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: YAML, Kustomize and schemas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/manifest-venv"
+          "$RUNNER_TEMP/manifest-venv/bin/pip" install 'PyYAML==6.0.3' 'yamllint==1.37.1'
+          echo "$RUNNER_TEMP/manifest-venv/bin" >> "$GITHUB_PATH"
+
+          mkdir -p "$RUNNER_TEMP/manifest-bin"
+          cd "$RUNNER_TEMP/manifest-bin"
+          curl --fail --silent --show-error --location --retry 3 -o kubectl \
+            https://dl.k8s.io/release/v1.36.7/bin/linux/amd64/kubectl
+          curl --fail --silent --show-error --location --retry 3 -o kubectl.sha256 \
+            https://dl.k8s.io/release/v1.36.7/bin/linux/amd64/kubectl.sha256
+          echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+          chmod +x kubectl
+
+          curl --fail --silent --show-error --location --retry 3 -o kubeconform.tar.gz \
+            https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz
+          echo 'c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  kubeconform.tar.gz' | sha256sum --check
+          tar -xzf kubeconform.tar.gz kubeconform
+          echo "$RUNNER_TEMP/manifest-bin" >> "$GITHUB_PATH"
+
+          curl --fail --silent --show-error --location --retry 3 \
+            -o "$RUNNER_TEMP/kubernetes-openapi.json" \
+            https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.7/api/openapi-spec/v3/apis__apiextensions.k8s.io__v1_openapi.json
+
+      - name: Check YAML syntax and duplicate keys
+        run: |
+          yamllint -d '{rules: {key-duplicates: enable}}' .
+
+      - name: Test validation helpers
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build and validate all Kustomize targets
+        run: python3 scripts/validate_manifests.py "$RUNNER_TEMP/kubernetes-openapi.json"

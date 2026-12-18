@@ -1,3 +1,7 @@
 # SOPS age private key: stored in Ansible Vault, never commit it.
 .sops/
 *.agekey
+
+# Python validation helpers
+__pycache__/
+*.py[cod]

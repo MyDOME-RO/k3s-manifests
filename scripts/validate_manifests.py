@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Build and validate the repository's Kustomize manifests."""
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+KUBERNETES_VERSION = "1.36.7"
+KUBERNETES_SCHEMAS = (
+    "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/"
+    "d1c4696e4196b30341bd6831f1eaead0585ce936/"
+    "{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/"
+    "{{.ResourceKind}}{{.KindSuffix}}.json"
+)
+CRD_SCHEMAS = (
+    "https://raw.githubusercontent.com/datreeio/CRDs-catalog/"
+    "3b743852b824013b4c6f16fbe7668882adb3e9af/"
+    "{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+)
+CRD_SCHEMA_NAME = (
+    "io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1."
+    "CustomResourceDefinition"
+)
+
+
+def prepare_document(document):
+    """Remove SOPS metadata that Flux removes after decryption."""
+    if document.get("apiVersion") != "v1" or document.get("kind") != "Secret":
+        return document
+    if "sops" not in document:
+        return document
+
+    document = document.copy()
+    document.pop("sops")
+    if isinstance(document.get("data"), dict):
+        document["data"] = {
+            key: "ZW5jcnlwdGVk" if isinstance(value, str) and value.startswith("ENC[") else value
+            for key, value in document["data"].items()
+        }
+    return document
+
+
+def check_flux_path(document, root):
+    if (
+        document.get("apiVersion") != "kustomize.toolkit.fluxcd.io/v1"
+        or document.get("kind") != "Kustomization"
+    ):
+        return
+    spec = document.get("spec", {})
+    source = spec.get("sourceRef", {})
+    namespace = source.get("namespace", document.get("metadata", {}).get("namespace"))
+    if source.get("kind") != "GitRepository" or source.get("name") != "flux-system":
+        return
+    if namespace != "flux-system" or "path" not in spec:
+        return
+    path = spec["path"]
+    if not isinstance(path, str) or Path(path).is_absolute():
+        raise ValueError(f"Flux Kustomization has invalid local path: {path!r}")
+    target = (root / path).resolve()
+    if not target.is_relative_to(root) or not target.is_dir():
+        raise ValueError(f"Flux Kustomization path is missing or outside the repository: {path}")
+
+
+def main(openapi_file):
+    with tempfile.TemporaryDirectory(prefix="manifest-validation-") as temp:
+        temp = Path(temp)
+        schema_path = temp / "schemas/apiextensions.k8s.io/customresourcedefinition_v1.json"
+        schema_path.parent.mkdir(parents=True)
+        with open(openapi_file, encoding="utf-8") as source:
+            components = json.load(source)["components"]
+        if CRD_SCHEMA_NAME not in components["schemas"]:
+            raise ValueError("Kubernetes OpenAPI document has no CRD schema")
+        schema_path.write_text(
+            json.dumps({"$ref": f"#/components/schemas/{CRD_SCHEMA_NAME}", "components": components}),
+            encoding="utf-8",
+        )
+        cache = temp / "cache"
+        cache.mkdir()
+        local_schema = str(temp / "schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json")
+        kustomizations = sorted(
+            path for name in ("kustomization.yaml", "kustomization.yml", "Kustomization")
+            for path in ROOT.rglob(name)
+            if not any(part.startswith(".") for part in path.relative_to(ROOT).parts)
+        )
+        if not kustomizations:
+            raise ValueError("No Kustomize targets found")
+
+        for path in kustomizations:
+            directory = path.parent
+            print(f"\nValidating {directory.relative_to(ROOT)}", flush=True)
+            rendered = subprocess.run(
+                ["kubectl", "kustomize", str(directory)],
+                check=True, stdout=subprocess.PIPE, text=True,
+            ).stdout
+            documents = [document for document in yaml.safe_load_all(rendered) if document is not None]
+            for document in documents:
+                if not isinstance(document, dict):
+                    raise ValueError(f"Non-object resource in {directory.relative_to(ROOT)}")
+                check_flux_path(document, ROOT)
+            normalized = "\n---\n".join(json.dumps(prepare_document(doc)) for doc in documents)
+            subprocess.run(
+                [
+                    "kubeconform", "-strict", "-summary", "-cache", str(cache),
+                    "-kubernetes-version", KUBERNETES_VERSION,
+                    "-schema-location", local_schema,
+                    "-schema-location", KUBERNETES_SCHEMAS,
+                    "-schema-location", CRD_SCHEMAS,
+                ],
+                input=normalized, text=True, check=True,
+            )
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python3 scripts/validate_manifests.py <kubernetes-openapi.json>")
+    try:
+        main(sys.argv[1])
+    except (OSError, ValueError, KeyError, yaml.YAMLError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"Manifest validation failed: {error}") from error
