@@ -2,6 +2,22 @@
 
 Kubernetes manifests for the MyDOME K3s cluster.
 
+## kube-vip and ServiceLB
+
+kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment
+playbook disables bundled ServiceLB on every server after install/upgrade and
+before Flux bootstrap, using a configuration drop-in to preserve the existing
+server settings. It restarts servers one at a time only when the drop-in
+changes. This is required even with
+`loadBalancerClass`: K3s v1.36.7+k3s1's ServiceLB EndpointSlice handler can clear
+another controller's LoadBalancer status when endpoints change, preventing
+kube-proxy from routing traffic to the VIP.
+
+After the K3s restart phase, the playbook pauses for 60 seconds before Flux
+bootstrap. It then waits for the kube-vip DaemonSet to exist, restarts it once
+per cluster to republish service VIPs, and waits for the rollout to complete.
+These recovery steps are skipped in Ansible check mode.
+
 ## Secrets (SOPS + age)
 
 Files named `*.sops.yaml` are encrypted with [SOPS](https://getsops.io) for the
