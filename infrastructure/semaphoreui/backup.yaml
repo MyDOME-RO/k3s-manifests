@@ -1,0 +1,96 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: semaphoreui-db-backup
+  namespace: semaphore
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Europe/Bucharest
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 26
+            runAsGroup: 26
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 077
+                  directory=/backups/k3s-postgresql-master/sempahoreui
+                  mkdir -p "$directory"
+                  backup="$directory/semaphoreui-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  temporary="$backup.partial"
+                  trap 'rm -f "$temporary"' EXIT
+                  pg_dump --format=custom --no-owner --no-acl --file="$temporary"
+                  pg_restore --list "$temporary" >/dev/null
+                  mv "$temporary" "$backup"
+                  find "$directory" -maxdepth 1 -type f \
+                    -name 'semaphoreui-????????T??????Z.dump' -mmin +20160 \
+                    -print -delete
+                  echo "Backup completed: $backup"
+              env:
+                - name: PGHOST
+                  value: postgres-db-rw.postgresql.svc.cluster.local
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  value: semaphoreui
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: semaphoreui-db
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: semaphoreui-db
+                      key: password
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /etc/postgresql-ca/ca.crt
+                - name: PGCONNECT_TIMEOUT
+                  value: "15"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: postgresql-ca
+                  mountPath: /etc/postgresql-ca
+                  readOnly: true
+          volumes:
+            - name: backups
+              nfs:
+                server: nas.mydome.ro
+                path: /volume4/Backups
+            - name: postgresql-ca
+              configMap:
+                name: postgresql-ca

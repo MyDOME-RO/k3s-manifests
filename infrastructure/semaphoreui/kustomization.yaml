@@ -8,3 +8,10 @@ resources:
   - semaphoreui-auth.sops.yaml
   - semaphoreui-ldap.sops.yaml
   - ingress.yaml
+  - backup.yaml
+  - restore.yaml
+configMapGenerator:
+  - name: semaphoreui-db-restore-script
+    namespace: semaphore
+    files:
+      - restore.py

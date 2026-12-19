@@ -61,5 +61,109 @@ revoke existing sessions/tokens separately when immediate removal is needed.
 The work directory is ephemeral (repository clones and temporary job files);
 application state is in PostgreSQL. The database has three node-local instances
 on the labeled etcd nodes with required hostname anti-affinity. Each node needs
-free capacity in `vg_k3s_openebs`. Replication is not a backup: configure and test
-PostgreSQL backups separately before relying on this installation.
+free capacity in `vg_k3s_openebs`.
+
+## Database backups
+
+`semaphoreui-db-backup` runs daily at **02:30 Europe/Bucharest**, dumping the
+`semaphoreui` database with PostgreSQL 18 `pg_dump` and TLS `verify-full`.
+It mounts the NAS export `nas.mydome.ro:/volume4/Backups` and writes to
+`k3s-postgresql-master/sempahoreui` (folder spelling is intentional).
+The directory must be writable by UID/GID 26, and NFS must allow all K3s nodes.
+
+Custom-format dumps are written with restricted permissions to `.partial`
+files, checked with `pg_restore --list`, and then renamed to `.dump`.
+Only matching completed dumps older than 14 days are deleted, after a successful
+backup. Failed jobs remain visible; monitor CronJob/Job failures.
+The archive check does not replace a restore test.
+
+To trigger an additional backup:
+
+```sh
+kubectl -n semaphore create job --from=cronjob/semaphoreui-db-backup \
+  semaphoreui-db-backup-manual-$(date +%s)
+```
+
+This is a database-only logical backup, not cluster/PITR recovery. Preserve
+`semaphoreui-auth.sops.yaml` and its SOPS decryption key separately: the database
+dump cannot recover stored credentials without the original
+`accesskeyEncryption` key.
+
+## Database recovery
+
+`semaphoreui-db-restore` is a **suspended CronJob used only as a manual Job
+template**. Never unsuspend it: recovery must not run on a calendar schedule.
+Triggering it replaces production data with the latest completed NAS dump.
+It does not create a pre-restore backup or preserve a copy of current data.
+
+### Usage
+
+Check the Kubernetes context and plan a maintenance window. PostgreSQL, the
+`semaphoreui` database/role, NAS, Secrets and CA ConfigMap must already exist.
+After total cluster loss, rebuild those first. Preserve the original
+`accesskeyEncryption` key; recovery cannot regenerate it.
+
+Coordinate external runners and in-flight automation before triggering.
+The Job stops the Kubernetes Semaphore deployment, not external processes or
+changes already made by automation. Restored schedules may execute when
+Semaphore restarts. Confirm the latest backup is the desired recovery point.
+
+```sh
+RESTORE_JOB=semaphoreui-db-restore-$(date +%s)
+kubectl -n semaphore create job --from=cronjob/semaphoreui-db-restore \
+  "$RESTORE_JOB"
+kubectl -n semaphore logs -f "job/$RESTORE_JOB" --pod-running-timeout=120s
+kubectl -n semaphore get job "$RESTORE_JOB"
+kubectl -n semaphore rollout status deployment/semaphoreui --timeout=300s
+```
+
+The Job has no automatic retries. `Complete` means the restore and resumption
+succeeded; `Failed` means at least one failed. Inspect logs rather than treating
+an available website as proof of a successful restore.
+
+### Automated workflow
+
+1. Acquire a Kubernetes Lease to prevent concurrent manual restores.
+2. Select the highest UTC timestamp matching
+   `semaphoreui-YYYYMMDDTHHMMSSZ.dump` in the NAS folder. Ignore `.partial` and
+   unrelated files. Read/decompress the entire archive before stopping services.
+   No completed archive or an invalid archive fails without maintenance changes.
+3. Pause parent/child Flux Kustomizations, the HelmRelease and daily backups.
+   Parent suspension temporarily pauses production GitOps definition updates.
+4. Scale Semaphore to zero, wait for its pods and outstanding backup Jobs,
+   and refuse recovery if other clients remain connected to its database.
+5. Run PostgreSQL 18 `pg_restore --clean --if-exists --single-transaction
+   --no-owner --no-acl --exit-on-error` with TLS verification, then `ANALYZE`.
+   Existing objects represented in the archive are replaced; objects not in the
+   archive are not automatically removed. This is not empty-database/PITR recovery.
+6. On success **or failure**, attempt to restore the original replica count
+   and suspension settings, waiting for Semaphore availability. Normally enabled
+   resources are resumed; previously suspended resources remain suspended.
+   Any restore or resumption error makes the Job fail. NFS is mounted read-only.
+
+A restore error inside the transaction rolls back its database changes.
+A failure after commit (for example, `ANALYZE` or application startup) does
+not undo the successful restore. No pre-restore copy exists to recover newer data.
+After completion, verify AD login, projects, templates and stored credentials,
+then run a harmless task and a fresh backup.
+
+### Failure handling
+
+Ordinary exceptions and termination signals attempt resumption. API outages,
+node loss, forced deletion or SIGKILL can prevent cleanup: automatic resumption
+cannot be guaranteed under those conditions. Check deployment replicas,
+Flux/Helm/backup suspension settings and restore Job logs before intervention.
+The Lease intentionally blocks further restores after interrupted cleanup.
+
+Only after verifying that **no restore Job is still running**, clear a stale
+lock if needed:
+
+```sh
+kubectl -n semaphore delete lease semaphoreui-db-restore-lock
+```
+
+Use the resource names listed above to repair maintenance state if necessary;
+do not trigger another restore as a substitute for cleanup. Restrict permission
+to create Jobs in `semaphore`: this template can modify production data and
+temporarily pause reconciliation. Delete completed/failed manual Jobs explicitly
+when no longer needed; CronJob history limits do not manage manually created Jobs.
