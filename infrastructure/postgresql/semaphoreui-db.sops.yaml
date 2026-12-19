@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: semaphoreui-db
+    namespace: postgresql
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:w3KgAV12MGU2PHM=,iv:JKPDLFMWhPT/ErsgmImv/oGSPai1o8EoSkKgUF0F3p8=,tag:KwyEsMzmb4NFQU8bK6vtKA==,type:str]
+    password: ENC[AES256_GCM,data:nOZUGbsELr8yVJ1lAC0sVU/1tIUfXVv5mgQeWD+j6OCVB5U3l3GN97RBRw==,iv:ZXDWmZWNfq+RT7DKptsADxMEeRSFaoi0jG7acxKKe1o=,tag:yQaGkeP3iNh50w89azg+nw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBlWkFiYzE5aUozRlZzWmlG
+            RGg2NUgrNlQ4NW1qSExrRXNtYXF0VVgxYW1RCmNxK2t4c1Qydkp1a2h3T3BEekla
+            dGgwdmdsYjQxMmN2Z1NUM0xPY0JwVzAKLS0tIFpzRlNwS2k2cWx5RFJQV05HSWpw
+            a28wMStZTFpQZDFINmp2bnQzb0duRVEKersWaqHITOUmLG2U30aiPh9q129Y5GxW
+            LCP6ZPpNwe/fEQDzhXIk0z21vDcUiV6cMbMYcF8eCby00ENwK9evgQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-19T19:09:42Z"
+    mac: ENC[AES256_GCM,data:INgW/fXcMSITENW0rd29nKyj1LxPp3Vh18Kz0o8gewNQjNuA7Tf7vjEVfhmdTeonEoU6Qck13ieueNQEKzBcnxGH4grfoP68grAvSWIJyWn4VTYZy1tRaw6wPI1FxiLFiAjqA9TtZ87fLFjhPjj+JE4X8w56p54jfUaxAd13x2c=,iv:nfo3KoplWWJC94nMX2F/MLd5yfnXI7u+Vuy/UAmkjz0=,tag:Os9rIDxOwqRUFY5IP7jZ7w==,type:str]
+    version: 3.13.3

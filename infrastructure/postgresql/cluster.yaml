@@ -1,0 +1,30 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres-db
+  namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+  certificates:
+    serverCASecret: postgresql-server-tls
+    serverTLSSecret: postgresql-server-tls
+  bootstrap:
+    initdb:
+      database: semaphoreui
+      owner: semaphoreui
+      secret:
+        name: semaphoreui-db
+  storage:
+    storageClass: openebs-lvm-postgres
+    size: 5Gi
+  walStorage:
+    storageClass: openebs-lvm-postgres
+    size: 2Gi
+  affinity:
+    nodeSelector:
+      postgresql-cluster: main
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname

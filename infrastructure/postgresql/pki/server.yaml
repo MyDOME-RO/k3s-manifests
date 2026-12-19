@@ -1,0 +1,36 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgresql-server
+  namespace: postgresql
+spec:
+  secretName: postgresql-server-tls
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  commonName: postgres-db-rw.postgresql.svc.cluster.local
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - postgres-db-rw
+    - postgres-db-rw.postgresql
+    - postgres-db-rw.postgresql.svc
+    - postgres-db-rw.postgresql.svc.cluster.local
+    - postgres-db-r
+    - postgres-db-r.postgresql
+    - postgres-db-r.postgresql.svc
+    - postgres-db-r.postgresql.svc.cluster.local
+    - postgres-db-ro
+    - postgres-db-ro.postgresql
+    - postgres-db-ro.postgresql.svc
+    - postgres-db-ro.postgresql.svc.cluster.local
+  issuerRef:
+    name: postgresql-issuer
+    kind: Issuer

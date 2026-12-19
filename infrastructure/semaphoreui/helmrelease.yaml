@@ -1,0 +1,112 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: semaphoreui
+  namespace: semaphore
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: semaphore
+      version: "17.0.0"
+      sourceRef:
+        kind: HelmRepository
+        name: semaphoreui
+        namespace: flux-system
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: semaphoreui
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: semaphoreui
+              spec:
+                template:
+                  spec:
+                    initContainers:
+                      - name: admin
+                        env:
+                          - name: SEMAPHORE_ADMIN_PASSWORD
+                            $patch: delete
+                        command:
+                          - sh
+                          - -ec
+                          - |
+                            users="$(semaphore user list --config=/etc/semaphore/config.json)"
+                            if printf '%s\n' "$users" | grep -Fqx -- "$SEMAPHORE_ADMIN_USERNAME"; then
+                              profile="$(semaphore user get --config=/etc/semaphore/config.json \
+                                --login="$SEMAPHORE_ADMIN_USERNAME")"
+                              if ! printf '%s\n' "$profile" | grep -qx 'Admin: true'; then
+                                echo "Existing bootstrap account is not an administrator" >&2
+                                exit 1
+                              fi
+                            else
+                              semaphore user add --config=/etc/semaphore/config.json \
+                                --admin --external \
+                                --name="$SEMAPHORE_ADMIN_FULLNAME" \
+                                --login="$SEMAPHORE_ADMIN_USERNAME" \
+                                --email="$SEMAPHORE_ADMIN_EMAIL"
+                            fi
+  values:
+    fullnameOverride: semaphoreui
+    image:
+      repository: ghcr.io/mydome-ro/semaphoreui
+      tag: v2.20.23
+    replicaCount: 1
+    general:
+      host: https://semaphoreui.k3s.mydome.ro
+      passwordLoginDisable: true
+    ldap:
+      enable: true
+      server: mydome.ro:636
+      needtls: true
+      searchdn: DC=mydome,DC=ro
+      filter: >-
+        (&(objectCategory=person)(objectClass=user)(sAMAccountName=%s)(!(userAccountControl:1.2.840.113556.1.4.803:=2))(memberOf:1.2.840.113556.1.4.1941:=CN=SemaphoreUI-Access,OU=Groups,DC=mydome,DC=ro))
+      existingSecret: semaphoreui-ldap
+      mappings:
+        dn: distinguishedName
+        mail: mail
+        uid: sAMAccountName
+        cn: displayName
+    extraEnvVariables:
+      SEMAPHORE_LDAP_TLS_SKIP_VERIFY: "true"
+    database:
+      type: postgres
+      host: postgres-db-rw.postgresql.svc.cluster.local
+      port: 5432
+      name: semaphoreui
+      existingSecret: semaphoreui-db
+      options:
+        sslmode: verify-full
+        sslrootcert: /etc/semaphore/postgresql-ca/ca.crt
+    postgresql:
+      enabled: false
+    mariadb:
+      enabled: false
+    persistence:
+      enabled: false
+    secrets:
+      existingSecret: semaphoreui-auth
+    runner:
+      existingSecret: semaphoreui-auth
+      tokenKey: runnerToken
+    admin:
+      create: true
+      existingSecret: semaphoreui-auth
+    extraVolumes:
+      - name: postgresql-ca
+        configMap:
+          name: postgresql-ca
+    extraVolumeMounts:
+      - name: postgresql-ca
+        mountPath: /etc/semaphore/postgresql-ca
+        readOnly: true

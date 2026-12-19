@@ -18,3 +18,4 @@ spec:
         namespace: postgresql
       targetNamespaces:
         - postgresql
+        - semaphore

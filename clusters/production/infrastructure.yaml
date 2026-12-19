@@ -4,6 +4,122 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: node-labels
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/production/k3s-nodes
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgresql-namespace
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./infrastructure/postgresql/namespace
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: semaphore-namespace
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./infrastructure/semaphoreui/namespace
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgresql-pki
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: postgresql-namespace
+    - name: cert-manager-pki
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 5m0s
+  path: ./infrastructure/postgresql/pki
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: postgresql
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+    - name: openebs-lvm
+    - name: node-labels
+    - name: postgresql-pki
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 15m0s
+  path: ./infrastructure/postgresql
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: postgres-db
+      namespace: postgresql
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: semaphoreui
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: semaphore-namespace
+    - name: postgresql
+    - name: trust-manager-bundles
+    - name: cert-manager-pki
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 15m0s
+  path: ./infrastructure/semaphoreui
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: semaphoreui
+      namespace: semaphore
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: openebs-lvm
   namespace: flux-system
 spec:
@@ -117,6 +233,8 @@ metadata:
 spec:
   dependsOn:
     - name: cert-manager
+    - name: postgresql-namespace
+    - name: semaphore-namespace
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 10m0s
@@ -131,7 +249,6 @@ spec:
       name: trust-manager
       namespace: cert-manager
 ---
-# Not waited on: its source Secrets are created later by PostgreSQL resources.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -140,10 +257,13 @@ metadata:
 spec:
   dependsOn:
     - name: trust-manager
+    - name: postgresql
   interval: 10m0s
   retryInterval: 1m0s
+  timeout: 5m0s
   path: ./infrastructure/controllers/cert-manager/trust-manager/bundles
   prune: true
+  wait: true
   sourceRef:
     kind: GitRepository
     name: flux-system

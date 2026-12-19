@@ -19,3 +19,4 @@ spec:
           operator: In
           values:
             - postgresql
+            - semaphore

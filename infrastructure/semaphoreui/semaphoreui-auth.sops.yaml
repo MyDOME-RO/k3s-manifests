@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: semaphoreui-auth
+    namespace: semaphore
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: Opaque
+stringData:
+    username: ENC[AES256_GCM,data:2qgMlqsrJq3bsoFmxaQ=,iv:oMT5oMxH55fQ+5bHCLGwKtC2bcw+qvBrqIIOg/QNMF4=,tag:o0emd+RdHbXpD87RO9k77A==,type:str]
+    fullname: ENC[AES256_GCM,data:xz5PT1DVCuZpohqQA3U=,iv:E+hJrMC48Au4tZusfa0/+Mrppk5ZUj3f2uV/nC7AAic=,tag:gzlw+6O2FRRrAXCxcAx9rw==,type:str]
+    email: ENC[AES256_GCM,data:IH9WCoxUp1ZwoOdjjYIFi+6ji7M4muhY,iv:w7m4wWItew2G+ncuHgsUbo2YA/zDrie/KXv/qCTgbWY=,tag:b/ZvNa/xN69BVwKQRUZirw==,type:str]
+    password: ENC[AES256_GCM,data:/3eoshYwdLnifSMLrR10fgWkB+EPoYxA/35VBVnpUaJH/TOGLkbHCARSRA==,iv:S1QkREN6SRHTun2tYCE00sQ4tXibQG3nB7yxbqyyFZM=,tag:/vSPMUOCaLRvT5Tgzmsjag==,type:str]
+    cookieHash: ENC[AES256_GCM,data:35a5YnnwBKhEdz3YtSMrvZOKrf0y5zXDHdp+vb/GZ4ff1XIz0NYc7jHQXYg=,iv:+/7d1GaxoHhSoxXCN0PcmoXNqGW4jpO02Rv9WnNHt6A=,tag:RiXM15WlKKVZb9cAB77oGQ==,type:str]
+    cookieEncryption: ENC[AES256_GCM,data:8WzaXnEtMmiUSnl5PvPEC3QSBJC4ZAB6OtXC8/a8SJ6CToONdnPqu3nn9L8=,iv:BoWroctBHHiVHvenoiP/QIqGKJApiCTQjigTPoy9kkQ=,tag:2ZP7wHbSvVaatQDCFhMWOA==,type:str]
+    accesskeyEncryption: ENC[AES256_GCM,data:pl8RL1+5JrPlYucgaCPqeiRmPMEZpUH72KKp8lGcdIYRq6lwwofsMuKRAMQ=,iv:hqdF0lI7DhReoaZWh0qY75MlE7TLGs/PpvL4QRfZ/RU=,tag:PGjulLn1J9iBnYUicT6MfQ==,type:str]
+    runnerToken: ENC[AES256_GCM,data:g7g9mFsDYZoq5n8yHgoP1lXuN7oymhcpKHt5FwcoxG2kaH9sbi8WafzFQQ==,iv:7ESHdP0GQMHbRHQ905EkFMqrKe0QAWKvjOmtX5T450o=,tag:28rY8W1/BAuMCri/W8SCPA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBsZjV5UUVWMEptanVOOGx2
+            Y2lGS2EvOVd1UnpLT0h5Q1lCa1Jub1pDSzNZCjJZYWc4Y0ZCa3dlODlTeElpUFp0
+            dUp3QkZudGtSOWNYTFRFU2NsS0xla00KLS0tIEg5T3d6dEtQTTd2Tm5Uc3pMQTlo
+            cGY5Ti9nTlNKdUNtN29ta3liZ09oZEkKQlEOFv8CRsfUoSXUYuz1rlAZJSG30Bpi
+            +F7HSRtrqWZUl4UnaK35qhT3QQMzYdW+jIJtdS0aaTF2ojhkSBfQzA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-19T19:41:58Z"
+    mac: ENC[AES256_GCM,data:dei6u6+YTwztkUvKPqUZ8tpimBFLOU3QUVnOTuN/Ay0CHC2KwC6fu/O/w8vC/35E1ooN4C0O6meq6wgppxios6tlaJBqGvLB8oC3VSUxBdh4yQ1Q11ck6qbbmUnqD0Lpoowm1osI+U0+Pr4krYrKQ2qIb7mVa1p6EQhpZUYs/9E=,iv:xJ6LLxmvqlC0pxye5bsKYZOG6tN5h/DQbaoTmMIka/s=,tag:rGzP4h1T8lefkqop5YPMKQ==,type:str]
+    version: 3.13.3
