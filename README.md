@@ -28,6 +28,19 @@ to Kubernetes may also require updating the pinned Kubernetes schema revision.
 When updating Helm, kubeconform, or actionlint, verify and update their pinned
 Linux archive checksums in the same PR.
 
+## CloudNativePG
+
+The `cloudnative-pg` Flux Kustomization waits for the operator Deployment.
+Future Flux Kustomizations containing CloudNativePG resources must include:
+
+```yaml
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+```
+
+The operator does not create PostgreSQL clusters or back up their data.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment
@@ -58,7 +71,7 @@ into that file with mode `0600`.
 
 ```sh
 export SOPS_AGE_KEY_FILE="$PWD/.sops/age.agekey"
-sops edit infrastructure/cert-manager/pki/mydome-root-ca.sops.yaml  # edit
+sops edit infrastructure/controllers/cert-manager/pki/mydome-root-ca.sops.yaml  # edit
 sops encrypt -i path/to/new-secret.sops.yaml                      # new file
 ```
 
@@ -67,12 +80,12 @@ A Kustomization that applies encrypted files needs
 
 ## Root CA
 
-`infrastructure/cert-manager/pki/mydome-root-ca.sops.yaml` holds the MyDOME K3s
+`infrastructure/controllers/cert-manager/pki/mydome-root-ca.sops.yaml` holds the MyDOME K3s
 Root CA (ECDSA P-384, valid until 2046-12-17, `pathlen:1`). It was generated
 outside the cluster, so a rebuilt cluster keeps the same root and clients keep
 trusting it. cert-manager only uses it through the `mydome-root-issuer`
 ClusterIssuer to sign the intermediates; it never renews the root itself.
-The public certificate is `infrastructure/cert-manager/pki/mydome-root-ca.crt`
+The public certificate is `infrastructure/controllers/cert-manager/pki/mydome-root-ca.crt`
 for distribution to clients.
 
 Keep an offline copy of the age key (and Ansible vault password): losing both

@@ -1,7 +1,26 @@
 ---
----
 # K3s HelmCharts install CRDs asynchronously, so CRD consumers are split
 # into Flux Kustomizations ordered by dependsOn and Deployment health checks.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cloudnative-pg
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 15m0s
+  path: ./infrastructure/controllers/cloudnative-pg
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: cloudnative-pg
+      namespace: cnpg-system
+---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -11,7 +30,7 @@ spec:
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 10m0s
-  path: ./infrastructure/cert-manager/controller
+  path: ./infrastructure/controllers/cert-manager/controller
   prune: true
   sourceRef:
     kind: GitRepository
@@ -41,7 +60,7 @@ spec:
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 5m0s
-  path: ./infrastructure/cert-manager/pki
+  path: ./infrastructure/controllers/cert-manager/pki
   prune: true
   wait: true
   sourceRef:
@@ -64,7 +83,7 @@ spec:
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 5m0s
-  path: ./infrastructure/cert-manager/certificates
+  path: ./infrastructure/controllers/cert-manager/certificates
   prune: true
   sourceRef:
     kind: GitRepository
@@ -81,7 +100,7 @@ spec:
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 10m0s
-  path: ./infrastructure/cert-manager/trust-manager/controller
+  path: ./infrastructure/controllers/cert-manager/trust-manager/controller
   prune: true
   sourceRef:
     kind: GitRepository
@@ -103,7 +122,7 @@ spec:
     - name: trust-manager
   interval: 10m0s
   retryInterval: 1m0s
-  path: ./infrastructure/cert-manager/trust-manager/bundles
+  path: ./infrastructure/controllers/cert-manager/trust-manager/bundles
   prune: true
   sourceRef:
     kind: GitRepository
