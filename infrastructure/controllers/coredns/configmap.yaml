@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  mydome.server: |
+    mydome.ro:53 {
+        errors
+        cache 30
+        forward . 172.16.11.10 172.16.11.11 {
+            policy sequential
+        }
+    }

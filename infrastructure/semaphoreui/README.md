@@ -25,6 +25,13 @@ Restart the deployment after updating existing Secrets.
 Login uses LDAPS at `mydome.ro:636`, searching `DC=mydome,DC=ro` by
 `sAMAccountName`. Only enabled user accounts with direct or nested membership
 in `CN=SemaphoreUI-Access,OU=Groups,DC=mydome,DC=ro` can sign in through LDAP.
+The `coredns-custom` Flux Kustomization forwards `mydome.ro` queries to the
+internal AD DNS servers `172.16.11.10` and `172.16.11.11`. Without this split DNS,
+pods resolve the AD domain to public Cloudflare addresses and LDAP times out.
+Other DNS zones retain K3s's default forwarding. The customization uses K3s's
+supported `coredns-custom` ConfigMap; do not edit its managed main Corefile.
+After changing the custom configuration, verify pod DNS resolution and roll
+`deployment/coredns` in `kube-system` if the reload has not picked it up.
 The bind credentials are in `semaphoreui-ldap.sops.yaml`. AD accounts need
 `mail` and `displayName` attributes for Semaphore's user mapping.
 The local `.semaphoreui.npa.credentials` source file is ignored by Git. It uses
