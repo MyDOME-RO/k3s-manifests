@@ -46,7 +46,7 @@ spec:
       spec:
         containers:
           - name: runner
-            image: ghcr.io/actions/actions-runner:v2.338.1
+            image: ghcr.io/actions/actions-runner:2.339.1
             command:
               - /home/runner/run.sh
 
