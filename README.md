@@ -41,6 +41,13 @@ spec:
 
 The operator does not create PostgreSQL clusters or back up their data.
 
+## OpenEBS LVM
+
+The OpenEBS controller and node driver run only on nodes with the
+`node-role.kubernetes.io/etcd=true` label. Each intended storage node needs a
+prepared `vg_k3s_openebs` volume group. OpenEBS LVM volumes are node-local;
+they are not replicated or backed up by OpenEBS.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment

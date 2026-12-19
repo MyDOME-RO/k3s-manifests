@@ -18,4 +18,3 @@ spec:
         namespace: postgresql
       targetNamespaces:
         - postgresql
-        - vaultwarden

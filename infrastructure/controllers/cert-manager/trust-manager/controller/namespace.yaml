@@ -5,12 +5,4 @@ metadata:
   name: postgresql
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: vaultwarden
-  labels:
-    smtp-relay-access: "true"
-  annotations:
-    kustomize.toolkit.fluxcd.io/prune: disabled
+

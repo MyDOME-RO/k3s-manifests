@@ -1,0 +1,35 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: openebs-lvm
+  namespace: openebs
+spec:
+  interval: 24h
+  url: https://openebs.github.io/lvm-localpv
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openebs-lvm
+  namespace: openebs
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: lvm-localpv
+      version: "1.x" # Pin to latest 1.x release
+      sourceRef:
+        kind: HelmRepository
+        name: openebs-lvm
+        namespace: openebs
+  values:
+    lvmNode:
+      kubeletDir: "/var/lib/kubelet/" # Standard K3s kubelet path
+      nodeSelector:
+        node-role.kubernetes.io/etcd: "true"
+    lvmController:
+      nodeSelector:
+        node-role.kubernetes.io/etcd: "true"
+    analytics:
+      enabled: false
