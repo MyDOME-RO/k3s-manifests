@@ -1,0 +1,35 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: seaweedfs-csi
+  namespace: seaweedfs
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: seaweedfs-csi-driver
+      version: "0.2.50"
+      sourceRef:
+        kind: HelmRepository
+        name: seaweedfs-csi
+        namespace: seaweedfs
+  values:
+    seaweedfsFiler: seaweedfs-filer.seaweedfs.svc.cluster.local:8888
+    storageClassName: seaweedfs-storage
+    storageClassParameters:
+      replication: "002"
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: storage.k8s.io
+              version: v1
+              kind: StorageClass
+              name: seaweedfs-storage
+            patch: |
+              apiVersion: storage.k8s.io/v1
+              kind: StorageClass
+              metadata:
+                name: seaweedfs-storage
+              reclaimPolicy: Retain

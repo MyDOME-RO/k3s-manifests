@@ -1,0 +1,50 @@
+master:
+  enabled: true
+  replicas: 3
+  nodeSelector: |
+    seaweedfs-storage: "true"
+  defaultReplication: "002"
+  volumeSizeLimitMB: 1024
+  data:
+    type: "persistentVolumeClaim"
+    size: "2Gi"
+    storageClass: "openebs-lvm"
+  logs:
+    type: "emptyDir"
+
+volume:
+  enabled: true
+  replicas: 3
+  nodeSelector: |
+    seaweedfs-storage: "true"
+  affinity: |
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: seaweedfs
+              app.kubernetes.io/component: volume
+          topologyKey: kubernetes.io/hostname
+  dataDirs:
+    - name: data1g
+      type: "persistentVolumeClaim"
+      size: "12Gi"
+      storageClass: "openebs-lvm"
+  logs:
+    type: "emptyDir"
+
+filer:
+  enabled: true
+  replicas: 1
+  nodeSelector: |
+    seaweedfs-storage: "true"
+  defaultReplicaPlacement: "002"
+  data:
+    type: "persistentVolumeClaim"
+    size: "10Gi"
+    storageClass: "openebs-lvm"
+  logs:
+    type: "emptyDir"
+
+s3:
+  enabled: true

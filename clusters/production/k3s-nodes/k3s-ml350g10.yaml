@@ -6,3 +6,4 @@ metadata:
     kustomize.toolkit.fluxcd.io/ssa: merge
   labels:
     postgresql-cluster: main
+    seaweedfs-storage: "true"

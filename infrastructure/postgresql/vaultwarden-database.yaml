@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: postgres-db-vaultwarden
+  namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: vaultwarden
+  owner: vaultwarden
+  databaseReclaimPolicy: retain
+  cluster:
+    name: postgres-db

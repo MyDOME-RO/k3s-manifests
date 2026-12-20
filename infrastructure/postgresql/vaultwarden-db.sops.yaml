@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: vaultwarden-db
+    namespace: postgresql
+    labels:
+        cnpg.io/reload: "true"
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:5JEVcADTFqPwY4Y=,iv:Vu4eJtFZTNCq0N3Sdj4uTocD/BIMQqu46a0ro2bRcg0=,tag:YZxswLlrzaRFaXXMPGSDXQ==,type:str]
+    password: ENC[AES256_GCM,data:W93hm+lWOOSYlbjk/OvTlWHz9uzhvKqXT6iGwe1ECOhwvHTIwCBL7910Qy1ryNJvoYB0Hbf9N8Vq6mg6jqOfnQ==,iv:I5k+P+6kQDWXSlJ39s3+es/ty9uPYKW2F46FfF6i4Tk=,tag:iivx0DkYl85tfXrdVxmsng==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhMUg1TlFBWmpRYUIxVTQ3
+            aWxoNkJzeHBlRjBlSk9KOGZPaFNDS1M5dkdvCk1uMEVLWDJIYXBnanMyeGNvazhG
+            eEl1ZE1KR2MvWjVwZDU4YlZDYmlPaGcKLS0tIHZvNll5NmZvRW4vdWdwWUFCMGFh
+            Q0J2emlDS3p0Y2t4OUJ5VllraTZ3TWcKH5zsHfSlDFxtsSgSPwC3kHWnsbA14Iy3
+            J1qLjB7kJ9CnzeFRH2lLEQ0RWe0bT9yGnRq0ryU83tU/vNhAcJKeLQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-19T21:30:38Z"
+    mac: ENC[AES256_GCM,data:JP7g2rNbiW9HlTPL/06E2+jP43Crhw1JndBHtYskD1KHIbAg32Yn4noazpK0Gq0NEESVb1UIUZatpNWcMTZWvIjLAEYbX67Q1MtUXew/N70V+ZWH+hwyAySsRPRaJyQ2YM8nJ27Hm46tjXMK/XYlPcz9ey8byHYz32JMRp0rmjg=,iv:TOl4WkdblIVdJYHBcnwFWe9g0kU+ZfGI0swCPFiEzK0=,tag:gx/2hZKsWd1+0IA4lWHMlw==,type:str]
+    version: 3.13.3

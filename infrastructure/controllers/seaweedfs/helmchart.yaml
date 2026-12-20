@@ -1,0 +1,14 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: seaweedfs
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  chart: seaweedfs
+  repo: https://seaweedfs.github.io/seaweedfs/helm
+  version: "4.54.0"
+  targetNamespace: seaweedfs
+  createNamespace: true
+  failurePolicy: abort

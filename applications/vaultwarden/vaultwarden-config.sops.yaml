@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: vaultwarden-config
+    namespace: vaultwarden
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: Opaque
+stringData:
+    database-url: ENC[AES256_GCM,data:OIoaT3myjFBMIn+176bQs16C/ZhbZgKVhyNKN54pkhiIh4NEKjd02wLX2XbW90pfI8t0AAT/ACuZi8ilzcX+iw6yeHcOtQ4gCg8rEeFKKAFhDu7t+p2fIAaAm4CpuZdexZzL7FiyZiUPvL6g/HirnNGg28jKTRIqkcutReN4TsmNQin7USjUE0ljus4JXq2oDK/WOgk6aRXyWntyTRQADiD6ww/AGIJz93QGnTnhpn9/jmWqwawXKfXHR1VwcY6FWuYlvnvPdaVAqhyzOHSeIKhnLVjIbfQ6+8aVfQ==,iv:zD6LbwuM466gJKKqZ4XRH0TOo6oJ4G43W/jlG/47/Qw=,tag:0EjpIFIRDzqgqwXZC7MFnQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBqZ1ZBUC8xNVhpN0xXZVdr
+            WlhCWDFGaHNOM01TVWhzQUhVODZucEpXVkRjCll6SDdqYTZyRTJFTUtIUFJrTXp6
+            MUxud3pUb01CSG9QYTVxYzJMOHM1alkKLS0tIGFNc21BVXFuVDkrQ0FKWjRGZm1X
+            L3N5SGtXRURWWmIwRFUwcWNyQ0NramsKLqbFFIVbRGc39/NB4Pwaj50V8X/S/cSv
+            rSWaK02wZiu3ZsiFVocudW+22MGv8/uwKIV0LoWY2QG9WusX986LIg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-19T21:30:38Z"
+    mac: ENC[AES256_GCM,data:rPAlPbjavuRtyI28/pb5uC90ihDbzBejsEJCniASsEsXwNqRVjJbDn7wxD3y+oZ48d4UqrGHS4upmbspR9cTtIJOwj9LG1klxy4Oc+VitZ+cE1NN0LvKRmbGbuT7OBRGJor+BB3i0bbAjAB1+PdaEYSuiOY8Smgw2PyC6+fOf1c=,iv:Ugv9VNzqTgxYzwY84h7XiRW3lVC+n33Rg6lQS/ZWczs=,tag:yAjZWebjjUssw+N96LTLcA==,type:str]
+    version: 3.13.3
