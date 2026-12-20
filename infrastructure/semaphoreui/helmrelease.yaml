@@ -59,7 +59,7 @@ spec:
     fullnameOverride: semaphoreui
     image:
       repository: ghcr.io/mydome-ro/semaphoreui
-      tag: v2.20.23
+      tag: v2.20.26
     replicaCount: 1
     general:
       host: https://semaphoreui.k3s.mydome.ro
