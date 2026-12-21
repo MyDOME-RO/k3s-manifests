@@ -70,7 +70,12 @@ def check_tracked_secrets():
 
 
 def prepare_document(document):
-    """Remove SOPS metadata that Flux removes after decryption."""
+    """Normalize server-populated metadata and encrypted Secret payloads."""
+    metadata = document.get("metadata")
+    if isinstance(metadata, dict) and "creationTimestamp" in metadata and metadata["creationTimestamp"] is None:
+        document = document.copy()
+        document["metadata"] = {key: value for key, value in metadata.items() if key != "creationTimestamp"}
+
     if document.get("apiVersion") != "v1" or document.get("kind") != "Secret":
         return document
     if "sops" not in document:

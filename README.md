@@ -2,6 +2,8 @@
 
 Kubernetes manifests for the MyDOME K3s cluster.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the issue, branch and pull request workflow.
+
 ## Manifest validation
 
 The GitHub Actions workflow runs on pull requests, pushes to `main`, and manual

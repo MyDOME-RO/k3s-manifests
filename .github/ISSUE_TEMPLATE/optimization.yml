@@ -1,0 +1,29 @@
+name: Optimization
+description: Propose a measurable improvement to an existing capability.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: baseline
+    attributes:
+      label: Current behavior and baseline
+      description: Include measurements and the environment where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: Proposed improvement
+      description: State the target and any behavior that must remain unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Acceptance criteria and measurement
+      description: Explain how to compare the result with the baseline.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks or tradeoffs

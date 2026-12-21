@@ -41,6 +41,17 @@ class SecretTests(unittest.TestCase):
 
 
 class PrepareDocumentTests(unittest.TestCase):
+    def test_null_creation_timestamp_is_omitted_without_mutating_input(self):
+        resource = {"apiVersion": "v1", "kind": "ConfigMap",
+                    "metadata": {"name": "example", "creationTimestamp": None}}
+        result = prepare_document(resource)
+        self.assertEqual(result["metadata"], {"name": "example"})
+        self.assertIsNone(resource["metadata"]["creationTimestamp"])
+
+    def test_non_null_creation_timestamp_is_preserved(self):
+        resource = {"metadata": {"creationTimestamp": "invalid"}}
+        self.assertEqual(prepare_document(resource), resource)
+
     def test_sops_secret_metadata_is_removed_without_mutating_input(self):
         secret = {
             "apiVersion": "v1",
