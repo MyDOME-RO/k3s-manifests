@@ -8,7 +8,7 @@ metadata:
 spec:
   chart: seaweedfs
   repo: https://seaweedfs.github.io/seaweedfs/helm
-  version: "4.54.0"
+  version: "4.59.0"
   targetNamespace: seaweedfs
   createNamespace: true
   failurePolicy: abort
