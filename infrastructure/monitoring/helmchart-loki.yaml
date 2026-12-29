@@ -1,0 +1,87 @@
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: loki
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  chart: loki
+  repo: https://grafana-community.github.io/helm-charts
+  version: "22.8.1"
+  targetNamespace: monitoring
+  # Retries until the stack has installed the ServiceMonitor CRD.
+  failurePolicy: reinstall
+  timeout: 15m
+  # Values stay inline so that CI renders the chart with them.
+  valuesContent: |
+    deploymentMode: Monolithic
+
+    loki:
+      auth_enabled: false
+      commonConfig:
+        replication_factor: 1
+      storage:
+        type: filesystem
+      schemaConfig:
+        configs:
+          - from: "2026-01-01"
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index:
+              prefix: loki_index_
+              period: 24h
+      limits_config:
+        retention_period: 720h
+      compactor:
+        retention_enabled: true
+        delete_request_store: filesystem
+      analytics:
+        reporting_enabled: false
+
+    singleBinary:
+      replicas: 1
+      nodeSelector:
+        monitoring-storage: "true"
+      podDisruptionBudget:
+        enabled: false
+      persistence:
+        enabled: false
+        dataVolumeParameters:
+          persistentVolumeClaim:
+            claimName: loki-data
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 2Gi
+
+    gateway:
+      enabled: false
+    write:
+      replicas: 0
+    read:
+      replicas: 0
+    backend:
+      replicas: 0
+    chunksCache:
+      enabled: false
+    resultsCache:
+      enabled: false
+    lokiCanary:
+      enabled: false
+    test:
+      enabled: false
+    sidecar:
+      rules:
+        enabled: false
+
+    monitoring:
+      serviceMonitor:
+        enabled: true
+        interval: 1m
+        labels:
+          release: monitoring

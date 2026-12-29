@@ -69,6 +69,32 @@ Grafana currently connects to LDAP without transport encryption; enable
 STARTTLS or LDAPS when the directory server supports it. Alertmanager currently
 uses the chart's null receiver and does not deliver notifications.
 
+### Logging
+
+The `monitoring` Flux Kustomization also deploys logging:
+
+- Loki ([helmchart-loki.yaml](infrastructure/monitoring/helmchart-loki.yaml)) as
+  a single pod on the `monitoring-storage=true` node, storing data on the 20 GiB
+  `loki-data` OpenEBS PVC with 30-day retention.
+- Grafana Alloy
+  ([helmchart-alloy.yaml](infrastructure/monitoring/helmchart-alloy.yaml)) on
+  every node, collecting pod logs, the systemd journal and the Ubuntu package,
+  unattended-upgrades and cloud-init logs.
+- The `Loki` Grafana data source. Query it in **Explore**, for example
+  `{job="node/journal", unit="k3s.service"}` or `{namespace="monitoring"}`.
+
+Retention is time-based only: a high log volume can fill the volume before 30
+days. Watch its usage; the PVC can be expanded. The volume is node-local and
+not backed up. Loki has no authentication inside the cluster, and logs can
+contain sensitive data.
+
+Verify after Flux reconciliation:
+
+```sh
+kubectl -n monitoring get statefulset/loki daemonset/alloy pvc/loki-data
+kubectl -n monitoring get pod -l app.kubernetes.io/name=loki -o wide
+```
+
 ### Private target submodule
 
 Scrape targets and target-specific rules live in the private
