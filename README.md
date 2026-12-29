@@ -170,7 +170,9 @@ the cluster and the key means losing the root CA.
 
 ## Headlamp login
 
-The chart's built-in `headlamp` ServiceAccount is bound to `cluster-admin`.
+The chart's built-in `headlamp` ServiceAccount is bound to `cluster-admin`
+(`clusterRoleBinding.create: true`). With `unsafeUseServiceAccountToken`, anyone
+who can reach the Headlamp ingress has cluster-admin without logging in.
 For administrator login, the separate `headlamp-admin-user` ServiceAccount is
 bound to `cluster-admin`. After Flux reconciles, create a 1-year login token
 on a server and paste it into Headlamp:
