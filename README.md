@@ -58,6 +58,10 @@ exist before their PodMonitors and rules are applied. The stack depends on
 node labels, OpenEBS, cert-manager and trust-manager. Prometheus runs on a node
 labeled `monitoring-storage=true`.
 
+trust-manager creates a Role in each of its target namespaces, so every entry in
+`app.targetNamespaces` needs a namespace Kustomization listed in the
+`trust-manager` `dependsOn`.
+
 The single Prometheus replica mounts the `prometheus-monitoring-db` OpenEBS PVC
 at `/prometheus` using an operator container override. The `emptyDir` in the
 storage specification is an unused operator-generated volume, not the TSDB

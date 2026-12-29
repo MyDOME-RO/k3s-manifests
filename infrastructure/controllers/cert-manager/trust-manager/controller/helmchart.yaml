@@ -9,7 +9,7 @@ spec:
   version: v0.26.0
   targetNamespace: cert-manager
   createNamespace: false
-  failurePolicy: abort
+  failurePolicy: reinstall
   valuesContent: |-
     defaultPackage:
       enabled: false
