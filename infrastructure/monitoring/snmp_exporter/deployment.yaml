@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: snmp-exporter
+  template:
+    metadata:
+      labels:
+        app: snmp-exporter
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: snmp-exporter
+          image: prom/snmp-exporter:v0.31.0@sha256:e5f1aba929145cea2a3bad89c29959efaec0dc26fb87e3761414616a1a392c1c
+          args:
+            - --config.file=/etc/snmp-exporter/snmp/snmp.yml
+            - --web.config.file=/etc/snmp-exporter/auth/web.yml
+          ports:
+            - name: https
+              containerPort: 9116
+          readinessProbe:
+            tcpSocket:
+              port: https
+          livenessProbe:
+            tcpSocket:
+              port: https
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: snmp-config
+              mountPath: /etc/snmp-exporter/snmp
+              readOnly: true
+            - name: web-auth
+              mountPath: /etc/snmp-exporter/auth
+              readOnly: true
+            - name: tls
+              mountPath: /etc/snmp-exporter/tls
+              readOnly: true
+      volumes:
+        - name: snmp-config
+          secret:
+            secretName: snmp-exporter-config
+        - name: web-auth
+          secret:
+            secretName: snmp-exporter-web-auth
+            items:
+              - key: web.yml
+                path: web.yml
+        - name: tls
+          secret:
+            secretName: snmp-exporter-tls

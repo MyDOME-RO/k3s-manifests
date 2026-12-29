@@ -1,0 +1,16 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+spec:
+  secretName: snmp-exporter-tls
+  dnsNames:
+    - snmp-exporter.monitoring.svc
+    - snmp-exporter.monitoring.svc.cluster.local
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: mydome-root-issuer
+    kind: ClusterIssuer

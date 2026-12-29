@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - controllers/cert-manager
   - headlamp
+  - monitoring

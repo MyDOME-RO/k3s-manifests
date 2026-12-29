@@ -1,0 +1,413 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: synology-nas
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: synology-nas
+      rules:
+        - alert: SynologyTargetDown
+          expr: up{job="snmp_synology"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            category: System
+            alert_id: Synology
+          annotations:
+            summary: Synology SNMP scrape failed
+            description: The exporter could not scrape {{ $labels.instance }}. Check the NAS, network, SNMP credentials and exporter.
+        - alert: SystemUpTime
+          expr: hrSystemUptime{job="snmp_synology"}/100/60/60 < 6
+          for: 2m
+          labels:
+            severity: warning
+            category: System
+            alert_id: Synology
+          annotations:
+            summary: Synology uptime is below six hours
+            description: Low uptime on {{ $labels.instance }} may indicate a restart or an SNMP uptime counter wrap.
+        - alert: SystemUpgradeStatus
+          expr: upgradeAvailable{job="snmp_synology"} == 1
+          for: 1m
+          labels:
+            severity: info
+            category: System
+            alert_id: Synology
+          annotations:
+            summary: 'System has a pending OS update (instance: {{ $labels.instance }},cluster: {{ $labels.cluster }}, infrastructure: {{ $labels.infrastructure }})'
+            description: System has a pending OS update
+        - alert: SystemFanStatus
+          expr: systemFanStatus{job="snmp_synology"} == 2
+          for: 1m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: 'System Fan Failure (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "System Fan Failure \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: CpuFanStatus
+          expr: cpuFanStatus{job="snmp_synology"} == 2
+          for: 1m
+          labels:
+            severity: critical
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: 'CPU FAN Failure (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "CPU FAN Failure \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: SystemTemperatureLowWarning
+          expr: temperature{job="snmp_synology"} < 22 >= 18
+          for: 2m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology system temperature is below 22 C
+            description: System temperature is {{ $value }} C on {{ $labels.instance }}; the warning range is 18 C to below 22 C.
+        - alert: SystemTemperatureLowCritical
+          expr: temperature{job="snmp_synology"} < 18
+          for: 2m
+          labels:
+            severity: critical
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology system temperature is below 18 C
+            description: System temperature is {{ $value }} C on {{ $labels.instance }}.
+        - alert: SystemTemperatureHighWarning
+          expr: temperature{job="snmp_synology"} > 55 < 60
+          for: 2m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology system temperature is above 55 C
+            description: System temperature is {{ $value }} C on {{ $labels.instance }}; the warning range is above 55 C to below 60 C.
+        - alert: SystemTemperatureHighCritical
+          expr: temperature{job="snmp_synology"} >= 60
+          for: 2m
+          labels:
+            severity: critical
+            category: System
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology system temperature is at least 60 C
+            description: System temperature is {{ $value }} C on {{ $labels.instance }}.
+        - alert: NetworkInterfaceDiscards
+          expr: rate(ifInDiscards{job="snmp_synology"}[5m]) > 0 or rate(ifOutDiscards{job="snmp_synology"}[5m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+            category: Network
+            alert_id: Synology
+          annotations:
+            summary: Synology interface is discarding packets
+            description: Interface {{ $labels.ifName }} on {{ $labels.instance }} is discarding packets at {{ $value }} per second.
+        - alert: NetworkInterfaceErrors
+          expr: rate(ifInErrors{job="snmp_synology"}[5m]) > 0 or rate(ifOutErrors{job="snmp_synology"}[5m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+            category: Network
+            alert_id: Synology
+          annotations:
+            summary: Synology interface has packet errors
+            description: Interface {{ $labels.ifName }} on {{ $labels.instance }} reports {{ $value }} errors per second.
+        - alert: NetworkInterfaceUnknownProtocols
+          expr: increase(ifInUnknownProtos{job="snmp_synology"}[5m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+            category: Network
+            alert_id: Synology
+          annotations:
+            summary: 'System has network unknown protocols (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "System has network unknown protocols ((instance: {{ $labels.instance }} interface: {{ $labels.ifName }}) \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: NetworkInterfaceQlen
+          expr: ifOutQLen{job="snmp_synology"} != 0
+          for: 1m
+          labels:
+            severity: warning
+            category: Network
+            alert_id: Synology
+          annotations:
+            summary: 'System has network congestion (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "System has network Qlen ((instance: {{ $labels.instance }} interface: {{ $labels.ifName }}) \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: SystemLoadWarning
+          expr: sum((laLoadInt{job="snmp_synology",laNames="Load-5"} / on(instance) group_left synology:cpu_cores)) by (instance,cluster,infrastructure) > 80 and sum((laLoadInt{job="snmp_synology",laNames="Load-15"}
+            / on(instance) group_left synology:cpu_cores)) by (instance,cluster,infrastructure) < 80
+          for: 5m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Load
+            alert_id: Synology
+          annotations:
+            summary: Synology five-minute load is above 80% of CPU capacity
+            description: Five-minute load is {{ $value }}% of configured CPU capacity on {{ $labels.instance }}, while 15-minute load is below 80%.
+        - alert: SystemLoadCritical
+          expr: (laLoadInt{job="snmp_synology",laNames="Load-15"} / on(instance) group_left synology:cpu_cores) >= 80
+          for: 15m
+          labels:
+            severity: critical
+            category: System
+            subcategory: Load
+            alert_id: Synology
+          annotations:
+            summary: Synology fifteen-minute load is at least 80% of CPU capacity
+            description: Fifteen-minute load is {{ $value }}% of configured CPU capacity on {{ $labels.instance }}.
+        - alert: SystemCPUWarning
+          expr: ssCpuUser{job="snmp_synology"}+ssCpuSystem{job="snmp_synology"} > 75 < 90
+          for: 5m
+          labels:
+            severity: warning
+            category: System
+            subcategory: CPU
+            alert_id: Synology
+          annotations:
+            summary: 'System CPU over 75% (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "System CPU over 75% ((instance: {{ $labels.instance }}) \n  VALUE = {{ $value }}%\n  LABELS = {{ $labels }}"
+        - alert: SystemCPUCritical
+          expr: ssCpuUser{job="snmp_synology"}+ssCpuSystem{job="snmp_synology"} >= 90
+          for: 15m
+          labels:
+            severity: critical
+            category: System
+            subcategory: CPU
+            alert_id: Synology
+          annotations:
+            summary: Synology CPU usage is at least 90%
+            description: CPU user and system usage is {{ $value }}% on {{ $labels.instance }}.
+        - alert: SystemMEMWarning
+          expr: (memTotalReal{job="snmp_synology"}-(memAvailReal{job="snmp_synology"}+memCached{job="snmp_synology"}+memBuffer{job="snmp_synology"}))*100/memTotalReal{job="snmp_synology"}
+            > 80
+          for: 5m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Memory
+            alert_id: Synology
+          annotations:
+            summary: Synology memory usage is above 80%
+            description: Memory usage excluding available, cached and buffered memory is {{ $value }}% on {{ $labels.instance }}.
+        - alert: SystemSWAPWarning
+          expr: (memTotalSwap{job="snmp_synology"}-memAvailSwap{job="snmp_synology"})*100/memTotalSwap{job="snmp_synology"} > 30 < 60
+          for: 5m
+          labels:
+            severity: warning
+            category: System
+            subcategory: Memory
+            alert_id: Synology
+          annotations:
+            summary: Synology swap usage is above 30%
+            description: Swap usage is {{ $value }}% on {{ $labels.instance }}; the warning range is above 30% to below 60%.
+        - alert: SystemSWAPCritical
+          expr: (memTotalSwap{job="snmp_synology"}-memAvailSwap{job="snmp_synology"})*100/memTotalSwap{job="snmp_synology"} >= 60
+          for: 5m
+          labels:
+            severity: critical
+            category: System
+            subcategory: Memory
+            alert_id: Synology
+          annotations:
+            summary: Synology swap usage is at least 60%
+            description: Swap usage is {{ $value }}% on {{ $labels.instance }}.
+        - alert: DiskIOWarning
+          expr: storageIOLA1{job="snmp_synology"} > 60
+          for: 10m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: IO
+            alert_id: Synology
+          annotations:
+            summary: Synology one-minute disk IO load is above 60%
+            description: One-minute disk IO load is {{ $value }}% on {{ $labels.instance }}.
+        - alert: DiskIOCritical
+          expr: storageIOLA15{job="snmp_synology"} > 85
+          for: 10m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: IO
+            alert_id: Synology
+          annotations:
+            summary: 'Disk IO over 85% (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "Disk IO over 85% ((instance: {{ $labels.instance }}) \n  VALUE = {{ $value }}%\n  LABELS = {{ $labels }}"
+        - alert: DiskTempWarning
+          expr: diskTemperature{job="snmp_synology"} > 50 < 60
+          for: 1h
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology disk temperature is above 50 C
+            description: Disk {{ $labels.diskID }} on {{ $labels.instance }} is {{ $value }} C.
+        - alert: DiskTempCritical
+          expr: diskTemperature{job="snmp_synology"} >= 60
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: Temperature
+            alert_id: Synology
+          annotations:
+            summary: Synology disk temperature is at least 60 C
+            description: Disk {{ $labels.diskID }} on {{ $labels.instance }} is {{ $value }} C.
+        - alert: DiskStatusCritical_Partition
+          expr: diskStatus{job="snmp_synology"} == 4
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: DiskStatus
+            alert_id: Synology
+          annotations:
+            summary: 'Disk partition failure (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "Disk partition failure ((instance: {{ $labels.instance }}) \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: DiskStatusCritical_Crash
+          expr: diskStatus{job="snmp_synology"} == 5
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: DiskStatus
+            alert_id: Synology
+          annotations:
+            summary: 'Disk crash (instance: {{ $labels.instance }},cluster {{ $labels.cluster }},infrastructure {{ $labels.infrastructure }})'
+            description: "Disk crash ((instance: {{ $labels.instance }}) \n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+        - alert: VolumeRaidUsageWarning
+          expr: (raidTotalSize{job="snmp_synology"}-raidFreeSize{job="snmp_synology"})*100/raidTotalSize{job="snmp_synology"} >= 75 < 90
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: DiskSpace
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID usage is at least 75%
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is {{ $value }}% full.
+        - alert: VolumeRaidUsageCritical
+          expr: (raidTotalSize{job="snmp_synology"}-raidFreeSize{job="snmp_synology"})*100/raidTotalSize{job="snmp_synology"} >= 90
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: DiskSpace
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID usage is at least 90%
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is {{ $value }}% full.
+        - alert: RaidStatusWarning_Reparing
+          expr: raidStatus{job="snmp_synology"} == 2
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is repairing
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is repairing.
+        - alert: RaidStatusWarning_Migratin
+          expr: raidStatus{job="snmp_synology"} == 3
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is migrating
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is migrating.
+        - alert: RaidStatusWarning_Syncing
+          expr: raidStatus{job="snmp_synology"} == 7
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is syncing
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is syncing.
+        - alert: RaidStatusWarning_ParityChecking
+          expr: raidStatus{job="snmp_synology"} == 8
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is checking parity
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is checking parity.
+        - alert: RaidStatusWarning_Assembling
+          expr: raidStatus{job="snmp_synology"} == 9
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is assembling
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is assembling.
+        - alert: RaidStatusCritical_Degraded
+          expr: raidStatus{job="snmp_synology"} == 11
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID is degraded
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is degraded. Check its disks and recovery status.
+        - alert: RaidStatusCritical_Crashed
+          expr: raidStatus{job="snmp_synology"} == 12
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID has crashed
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} has crashed. Check its disks and recovery status.
+        - alert: RaidStatusCritical_Unknown
+          expr: raidStatus{job="snmp_synology"} == 21
+          for: 1m
+          labels:
+            severity: critical
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID status is unknown
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} reports unknown status.
+        - alert: RaidStatusWarning_DataScrubbing
+          expr: raidStatus{job="snmp_synology"} == 13
+          for: 1m
+          labels:
+            severity: warning
+            category: Disk
+            subcategory: RaidStatus
+            alert_id: Synology
+          annotations:
+            summary: Synology RAID data scrubbing is in progress
+            description: RAID {{ $labels.raidName }} on {{ $labels.instance }} is scrubbing data.

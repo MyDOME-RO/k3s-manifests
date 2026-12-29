@@ -1,0 +1,99 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: traefik
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: traefik
+      rules:
+        - alert: TraefikMetricsUnavailable
+          expr: |
+            up{job="traefik", namespace="kube-system"} == 0
+            or absent(up{job="traefik", namespace="kube-system"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Traefik metrics are unavailable
+            description: Check the Traefik pods, the `traefik` PodMonitor and connectivity to the `metrics` port 9100. Other Traefik traffic alerts cannot evaluate without these metrics.
+        - alert: TraefikIngressDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="kube-system", deployment="traefik"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: No Traefik ingress replica is available
+            description: HTTP(S) services behind the ingress VIP 172.16.11.110 are unreachable. Check Traefik pods, events, node health and the HelmChartConfig.
+        - alert: TraefikReplicasUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{namespace="kube-system", deployment="traefik"}
+            < kube_deployment_spec_replicas{namespace="kube-system", deployment="traefik"}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Traefik has fewer available replicas than desired
+            description: Ingress redundancy is reduced. Check Traefik pod readiness, rollout progress and scheduling; required anti-affinity needs a separate eligible node per replica.
+        - alert: TraefikEntrypointHighErrorRatio
+          expr: |
+            (
+              sum by (entrypoint) (rate(traefik_entrypoint_requests_total{job="traefik", namespace="kube-system", code=~"5.."}[10m]))
+              / sum by (entrypoint) (rate(traefik_entrypoint_requests_total{job="traefik", namespace="kube-system"}[10m]))
+            ) > 0.05
+            and sum by (entrypoint) (increase(traefik_entrypoint_requests_total{job="traefik", namespace="kube-system"}[10m])) >= 20
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Traefik entrypoint {{ $labels.entrypoint }} returns many 5xx responses'
+            description: '{{ $value | humanizePercentage }} of at least 20 requests on entrypoint {{ $labels.entrypoint }} returned 5xx over 10 minutes. This includes requests without a healthy backend, which are not attributed to a service. Check backend pods, endpoints and Traefik logs.'
+        - alert: TraefikServiceHighErrorRatio
+          expr: |
+            (
+              sum by (service) (rate(traefik_service_requests_total{job="traefik", namespace="kube-system", code=~"5.."}[10m]))
+              / sum by (service) (rate(traefik_service_requests_total{job="traefik", namespace="kube-system"}[10m]))
+            ) > 0.05
+            and sum by (service) (increase(traefik_service_requests_total{job="traefik", namespace="kube-system"}[10m])) >= 20
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Traefik backend {{ $labels.service }} returns many 5xx responses'
+            description: '{{ $value | humanizePercentage }} of at least 20 requests to {{ $labels.service }} returned 5xx over 10 minutes. Check the backend pods, their logs and readiness.'
+        - alert: TraefikServiceSlowResponses
+          expr: |
+            (
+              1 - (
+                sum by (service) (rate(traefik_service_request_duration_seconds_bucket{job="traefik", namespace="kube-system", protocol="http", le="1.2"}[15m]))
+                / sum by (service) (rate(traefik_service_request_duration_seconds_count{job="traefik", namespace="kube-system", protocol="http"}[15m]))
+              )
+            ) > 0.25
+            and sum by (service) (increase(traefik_service_request_duration_seconds_count{job="traefik", namespace="kube-system", protocol="http"}[15m])) >= 20
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Traefik backend {{ $labels.service }} responds slowly'
+            description: '{{ $value | humanizePercentage }} of at least 20 plain HTTP requests to {{ $labels.service }} took longer than 1.2 seconds over 15 minutes. WebSocket and SSE streams are excluded. Check backend latency, resources and dependencies.'
+        - alert: TraefikTLSCertificateExpiringSoon
+          expr: |
+            (max by (cn, sans) (traefik_tls_certs_not_after{job="traefik", namespace="kube-system"}) - time()) < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Traefik certificate {{ $labels.cn }} expires within 14 days'
+            description: 'A certificate served by Traefik for {{ $labels.sans }} expires in {{ $value | humanizeDuration }}. cert-manager normally renews earlier; check the Certificate, CertificateRequest and issuer status.'
+        - alert: TraefikTLSCertificateExpiringCritical
+          expr: |
+            (max by (cn, sans) (traefik_tls_certs_not_after{job="traefik", namespace="kube-system"}) - time()) < 3 * 86400
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Traefik certificate {{ $labels.cn }} expires within 3 days'
+            description: 'A certificate served by Traefik for {{ $labels.sans }} expires in {{ $value | humanizeDuration }}. Renewal has likely failed; check cert-manager and the issuer immediately.'

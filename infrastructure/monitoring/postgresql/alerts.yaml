@@ -1,0 +1,67 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: postgresql
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: postgresql
+      rules:
+        - alert: PostgreSQLMetricsUnavailable
+          expr: |
+            up{job="postgres-db", namespace="postgresql"} == 0
+            or absent(up{job="postgres-db", namespace="postgresql"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL metrics are unavailable
+            description: Check the PostgreSQL PodMonitor, instance pods and metrics connectivity on port 9187.
+        - alert: PostgreSQLInstanceDown
+          expr: cnpg_collector_up{job="postgres-db", namespace="postgresql"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: A PostgreSQL instance is down
+            description: The exporter cannot connect to PostgreSQL. Check the instance and CloudNativePG cluster status.
+        - alert: PostgreSQLReplicationDegraded
+          expr: |
+            cnpg_pg_replication_streaming_replicas{job="postgres-db", namespace="postgresql"} < 2
+            and on (namespace, pod)
+            cnpg_pg_replication_in_recovery{job="postgres-db", namespace="postgresql"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL has fewer than two streaming replicas
+            description: The primary should have two streaming replicas for the configured three-instance cluster.
+        - alert: PostgreSQLReplicationLag
+          expr: cnpg_pg_replication_lag{job="postgres-db", namespace="postgresql"} > 30
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL replication lag exceeds 30 seconds
+            description: Check replica health, storage latency, network connectivity and WAL replay.
+        - alert: PostgreSQLConnectionsHigh
+          expr: |
+            sum by (namespace, pod) (cnpg_backends_total{job="postgres-db", namespace="postgresql"})
+            / on (namespace, pod)
+            cnpg_pg_settings_setting{job="postgres-db", namespace="postgresql", name="max_connections"} > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL connections exceed 80 percent of max_connections
+            description: Check application pools, idle transactions and connection limits before increasing max_connections.
+        - alert: PostgreSQLMetricsCollectionError
+          expr: cnpg_collector_last_collection_error{job="postgres-db", namespace="postgresql"} != 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL metric collection is failing
+            description: Inspect CloudNativePG exporter logs and query errors; a reachable HTTP endpoint alone does not prove SQL metrics are complete.

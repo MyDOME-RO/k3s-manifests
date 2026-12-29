@@ -12,6 +12,13 @@ import yaml
 from scripts.validate_manifests import prepare_schemas, tracked_yaml_paths, validate_resources
 
 
+class HelmSafeLoader(yaml.SafeLoader):
+    pass
+
+
+HelmSafeLoader.add_constructor("tag:yaml.org,2002:value", yaml.constructor.SafeConstructor.construct_yaml_str)
+
+
 def chart_requests(documents):
     repositories = {}
     for document in documents:
@@ -92,7 +99,7 @@ def main(openapi_file, kubernetes_version):
             if repo:
                 command.extend(["--repo", repo])
             output = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout
-            rendered = [doc for doc in yaml.safe_load_all(output) if doc is not None]
+            rendered = [doc for doc in yaml.load_all(output, Loader=HelmSafeLoader) if doc is not None]
             if not rendered or any(not isinstance(doc, dict) for doc in rendered):
                 raise ValueError(f"Helm chart {name} did not render Kubernetes resources")
             rendered_charts.append((name, rendered))

@@ -1,0 +1,54 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus
+  namespace: monitoring
+  annotations:
+    cert-manager.io/cluster-issuer: "k3s-traefik-issuer"
+    cert-manager.io/subject-organizations: "MyDOME"
+    cert-manager.io/subject-organizationalunits: "Infrastructure"
+    cert-manager.io/subject-countries: "RO"
+    cert-manager.io/subject-provinces: "Bucharest"
+    cert-manager.io/subject-localities: "Bucharest"
+    cert-manager.io/email-sans: "office@mydome.ro"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - prometheus.k3s.mydome.ro
+      secretName: prometheus-k3s-mydome-tls
+  rules:
+    - host: prometheus.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-kube-prometheus-prometheus
+                port:
+                  number: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus-http
+  namespace: monitoring
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: prometheus.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-kube-prometheus-prometheus
+                port:
+                  number: 9090

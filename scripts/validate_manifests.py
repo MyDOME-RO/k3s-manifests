@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import yaml
@@ -112,6 +113,32 @@ def check_flux_path(document, root):
         raise ValueError(f"Flux Kustomization path is missing or outside the repository: {path}")
 
 
+@contextmanager
+def submodule_placeholders(root):
+    """Stand in for private submodules that are not checked out, as in CI."""
+    created = []
+    try:
+        gitmodules = root / ".gitmodules"
+        if gitmodules.is_file():
+            for path in re.findall(r"^\s*path\s*=\s*(.+?)\s*$", gitmodules.read_text(encoding="utf-8"), re.MULTILINE):
+                directory = root / path
+                if directory.is_dir() and any(directory.iterdir()):
+                    continue
+                directory.mkdir(parents=True, exist_ok=True)
+                placeholder = directory / "kustomization.yaml"
+                placeholder.write_text(
+                    "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n"
+                    "configMapGenerator:\n  - name: submodule-placeholder\n",
+                    encoding="utf-8",
+                )
+                created.append(placeholder)
+                print(f"Submodule {path} is not checked out; its contents are not validated", flush=True)
+        yield
+    finally:
+        for placeholder in created:
+            placeholder.unlink()
+
+
 def prepare_schemas(temp, openapi_file):
     schema_dir = temp / "schemas"
     schema_path = schema_dir / "apiextensions.k8s.io/customresourcedefinition_v1.json"
@@ -146,7 +173,7 @@ def validate_resources(documents, schema_dir, cache, kubernetes_version):
 
 def main(openapi_file, kubernetes_version):
     check_tracked_secrets()
-    with tempfile.TemporaryDirectory(prefix="manifest-validation-") as temp:
+    with submodule_placeholders(ROOT), tempfile.TemporaryDirectory(prefix="manifest-validation-") as temp:
         schema_dir, cache = prepare_schemas(Path(temp), openapi_file)
         kustomizations = sorted(
             path for name in ("kustomization.yaml", "kustomization.yml", "Kustomization")

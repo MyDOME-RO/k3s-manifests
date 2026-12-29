@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: carbonio-exporter-auth
+    namespace: monitoring
+type: Opaque
+data:
+    password: ENC[AES256_GCM,data:jhfFRqfxruxfm4SJIklLnGq9+QwyEbUehv+2O1iHEvYtbSfZB6NSq93tXrftC/gIAV4oMrJafQViizdYiVNaOnI5HWo=,iv:xWq+mbyYvv4dakmhjQJm1Y2ckNAnC4CpgKrV+cCV4+w=,tag:Us9CTj0kosNk/wJdwHqg7w==,type:str]
+sops:
+    age:
+        - recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBxTlAvaDNKSno1M3R1MGNF
+            cE54ZW95OUtxdmhLN3dwSFpHMGE1QWdEZ2tzCnIyN3pZbHBPdzZZc3hFS0FvdWx3
+            bnhDeW0wUGJoY0Y5S2tZaGdZVzNpVUUKLS0tIFRGS0JtTXdLeElIU3ZOMjBiZTQ1
+            UkUvRGhyYlhxc0VIaFIyUzNPVjBmdmMKMbS2Fjf+dvlwAS/U20TbKKTabNc8SZc1
+            25mmLNjpnJWL7e1bPfJlra6Ge9AaXSq/swCXN8p578gYfQbucVHtBA==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-21T00:07:18Z"
+    mac: ENC[AES256_GCM,data:eFa+1F9sTDvKpqq5C/ZvIxj6UctmgVyJFnGDm8hAL4MwWTEzjpMguNkY7+ptL8VZ26P0mZF7X6UeQjr85sG3W1PVmdEWeLJJWk4QSeyWPitw7crbpmls3ZtaWKOAju/l5rX1NnWJAoz++kt3DFNupJ1Xc5FG0GB/JYHf++Ordsc=,iv:WGW5PEEtg0nY+OaTcEYdxY6LVB/GqeJ1t0GLlm7kOy4=,tag:ilR8bf3oknwEamN7LmkRLw==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.10.2

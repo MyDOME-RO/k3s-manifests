@@ -1,0 +1,23 @@
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: carbonio-client-issuer
+spec:
+  ca:
+    secretName: intermediate-ca-2-secret
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: carbonio-client
+  namespace: monitoring
+spec:
+  secretName: carbonio-client-tls
+  commonName: prometheus-carbonio
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: carbonio-client-issuer
+    kind: ClusterIssuer

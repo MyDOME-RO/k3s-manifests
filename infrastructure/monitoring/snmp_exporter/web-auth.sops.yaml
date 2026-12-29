@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: snmp-exporter-web-auth
+    namespace: monitoring
+type: Opaque
+stringData:
+    password: ENC[AES256_GCM,data:Q7ilFBfAcoWlXaq4XzZ1SMM6t5lJozBD6mmZzvMqED1xlc2180E9sDBRXQ==,iv:aiiwbp7oSGhHXALjQFvZ8exCa95tiN9QDcuDfANSLHI=,tag:/gYz//e3Z+DUh7T3ZQOzpg==,type:str]
+    web.yml: ENC[AES256_GCM,data:ryt1b5IfN/YEfo4z/vSqgsSyFSOZb2nbe+uIhRI4e7QRGkJjphL7uUOrp9j7lz2YiU1SIAnEK/l1YcJWTnxFopojt5L6s2RBr5MSgMQzQWx6rb16nh2YmCMQUQ4ZN5A3O3njGpWGfIdI82DNBqwkbsMZFIzwtRXuuZMHxtUiOP7aOEiW0W3KQMfScWt9gXZEJ7Chv33a0ofiWULoyt+IgLrhxc3So6BAL1x9U1qeA6kq3SEJsoqLT2oc9Kpczhffw9zU0gb7NPGn/IYaYjd43LfuY3uo4aSA,iv:80DWBHy0pzLG3HfRESHpUJ9v5QZaGXfb8jx57jjvjOg=,tag:59mspUZ5WqYECpMO5A4rug==,type:str]
+sops:
+    age:
+        - recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSByUTE4U3FSWWl6QjBGTkpN
+            ZmtWSmkrS2ZNbjhWdklQbXRHWnJDOE1hWm1vCmdLbnRRN29jVXAzaTlXVENtSGRB
+            MzY4QXc5ZTRHcjVOTHhEOG9uQmhzc2MKLS0tIFRZekt1NzcyVnE4bVVqak45LzFN
+            MmxwRUJGT0Fic3JGNmlKUm8zSUtxcW8KJBVav7N9RtXXapA1KuwIbVmZ+Q5fIcSw
+            Yxd8Tw6HOGQn1RT5BHGLFYymoa/RFtwcXv39sUESaG+moa3oAfz8yQ==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-21T00:07:18Z"
+    mac: ENC[AES256_GCM,data:m2sU/FK5F9FlLrCLT2Hiv9tfrVIHixvyaSwp33cZDK6Gsr/AqCHY1YaGcGMAzX1GbBJkko8cgQO9LJxKu/KFNxt1ZR/Tpdtz6Yq5LpsN5T+QwD368iXqJj0ALKP1OolXpTRzZNXkV9bxMJWD0WX8lUPO/EO3RpvNeuYZhQ4G96E=,iv:dqYFgH9sCc9vLCRHqmO0jZnMEpVuFjWC9vB8RxM3rVg=,tag:OesFHr3cfqI5V4Mm5+oksg==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.10.2

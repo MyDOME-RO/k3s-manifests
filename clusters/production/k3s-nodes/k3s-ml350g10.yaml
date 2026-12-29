@@ -7,3 +7,4 @@ metadata:
   labels:
     postgresql-cluster: main
     seaweedfs-storage: "true"
+    monitoring-storage: "true"

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: grafana-ldap-bind
+    namespace: monitoring
+type: Opaque
+stringData:
+    password: ENC[AES256_GCM,data:of42SaHwvIZSyozNGNAFLw57E/cUbjy6O4dce18zLtM=,iv:Dbs0kVPeGYmISTP+uEI7LbMnXgp1jdzwLfkfhcuCOEk=,tag:a6FrCf0bkNtt4wUIrmwZLA==,type:str]
+sops:
+    age:
+        - recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBoWG5iekNLWVV5SzhlOHJT
+            eHJkQlg3UmhkYnJUZHlNT0hIZlRVc3hYSGl3CkFhcVI3VTZ1aXBxN1laV2oxOW56
+            SFNqaXRFdzF0cmZiVG9Xbno3dGxVenMKLS0tIEZrMlRIMHFHVlU3NWFveUYwVDJQ
+            YThIRzBQVVgxUGZ6TUlXWkhuaUZMMHMKgtuKMpy+QGoKxPLRdDUX20ZInr2Lo/Mn
+            wq7Kaz1m8YSPuRveSlIekYb3z/vDhAJlLkp4p0d3AXlyswpNdEmqFw==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-21T00:07:18Z"
+    mac: ENC[AES256_GCM,data:XHoty696xbWYe0VYC9z8Hab3rV2TSfibgeicno/+AZ0aq/z9TcLfyn+CGocnUjqD/2FVUP0PkY6WEvZRbc82yBGXIEcorQaiC52MYOlbSKc96jLZLvmA9eCYjNigbP3XjxckQ1NXzVlBzsbig0Hw571tNvMDAoPs+VAQ/4x2I04=,iv:sIou7URSIf00G7GSjDS1gjijkwCeaYuLoNm6TTL3vNw=,tag:i2YfKQPk1hlDKRoAVNQKow==,type:str]
+    encrypted_regex: ^(data|stringData)$
+    version: 3.10.2

@@ -43,6 +43,19 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: monitoring-namespace
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./infrastructure/monitoring/namespace
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: postgresql-pki
   namespace: flux-system
 spec:
@@ -338,6 +351,7 @@ spec:
     - name: cert-manager
     - name: postgresql-namespace
     - name: semaphore-namespace
+    - name: monitoring-namespace
   interval: 10m0s
   retryInterval: 1m0s
   timeout: 10m0s
@@ -406,3 +420,54 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: monitoring-namespace
+    - name: node-labels
+    - name: openebs-lvm
+    - name: cert-manager-pki
+    - name: trust-manager-bundles
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 15m0s
+  path: ./infrastructure/monitoring
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: monitoring-kube-prometheus-operator
+      namespace: monitoring
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring-components
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: monitoring
+  interval: 10m0s
+  retryInterval: 1m0s
+  timeout: 5m0s
+  path: ./infrastructure/monitoring/components
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
