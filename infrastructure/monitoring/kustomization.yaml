@@ -6,7 +6,7 @@ resources:
   - ingress-prometheus.yaml
   - ingress-grafana.yaml
   - https-redirect.yaml
-  - helmchart.yaml
+  - helmchart-prometheus-grafana.yaml
   - grafana-ldap.sops.yaml
   - root-ca-bundle.yaml
   - carbonio/certificate.yaml
@@ -16,6 +16,10 @@ resources:
   - snmp_exporter/certificate.yaml
   - snmp_exporter/deployment.yaml
   - snmp_exporter/service.yaml
+  - pvc-loki.yaml
+  - helmchart-loki.yaml
+  - helmchart-alloy.yaml
+  - grafana-datasource-loki.yaml
 
 configMapGenerator:
   - name: monitoring-helm-values
