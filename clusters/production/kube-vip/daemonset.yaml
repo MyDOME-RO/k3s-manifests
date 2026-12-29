@@ -22,7 +22,7 @@ spec:
             - name: vip_arp
               value: "true"
             - name: vip_interface
-              value: ens18
+              value: eth0
             - name: vip_nodename
               valueFrom:
                 fieldRef:
