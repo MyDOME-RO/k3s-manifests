@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Node
 metadata:
-  name: k3s-hpmg8-2
+  name: k3s-hpmg8-dc2
   annotations:
     kustomize.toolkit.fluxcd.io/ssa: merge
   labels:
