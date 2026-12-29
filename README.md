@@ -74,7 +74,8 @@ uses the chart's null receiver and does not deliver notifications.
 Scrape targets and target-specific rules live in the private
 `MyDOME-RO/k3s-monitoring-targets` repository, checked out as
 `infrastructure/monitoring/prometheus_targets`. Keep hostnames from that
-repository out of this public one.
+repository out of this public one. It is applied with the monitoring
+components; Prometheus waits for its target ConfigMap before starting.
 
 - Clone with `git clone --recurse-submodules`, or run
   `git submodule update --init` in an existing checkout.
