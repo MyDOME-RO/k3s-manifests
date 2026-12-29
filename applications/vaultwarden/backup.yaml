@@ -1,0 +1,118 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vaultwarden-backup
+  namespace: vaultwarden
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Bucharest
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vaultwarden
+                  topologyKey: kubernetes.io/hostname
+          initContainers:
+            - name: archive-data
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 077
+                  mkdir -p /staging/work
+                  tar -czf /staging/work/data.tar.gz \
+                    --exclude=./.vaultwarden-restore-previous -C /data .
+                  chown -R 26:26 /staging/work
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["DAC_OVERRIDE", "CHOWN"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: staging
+                  mountPath: /staging
+          containers:
+            - name: backup
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command: ["python3", "-u", "/scripts/backup.py"]
+              securityContext:
+                runAsUser: 26
+                runAsGroup: 26
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: staging
+                  mountPath: /staging
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: database-credentials
+                  mountPath: /run/secrets/vaultwarden
+                  readOnly: true
+                - name: postgresql-ca
+                  mountPath: /etc/postgresql-ca
+                  readOnly: true
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: vaultwarden-data
+                readOnly: true
+            - name: staging
+              emptyDir: {}
+            - name: backups
+              nfs:
+                server: nas.mydome.ro
+                path: /volume4/Backups
+            - name: scripts
+              configMap:
+                name: vaultwarden-backup-scripts
+            - name: database-credentials
+              secret:
+                secretName: vaultwarden-config
+                items:
+                  - key: database-url
+                    path: database-url
+            - name: postgresql-ca
+              configMap:
+                name: postgresql-ca

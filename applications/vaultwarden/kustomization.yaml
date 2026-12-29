@@ -6,3 +6,13 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - backup.yaml
+  - restore.yaml
+configMapGenerator:
+  - name: vaultwarden-backup-scripts
+    namespace: vaultwarden
+    files:
+      - scripts/backup_common.py
+      - scripts/backup.py
+      - scripts/stage_restore.py
+      - scripts/restore.py
