@@ -16,8 +16,6 @@ resources:
   - snmp_exporter/certificate.yaml
   - snmp_exporter/deployment.yaml
   - snmp_exporter/service.yaml
-  # Private submodule: scrape targets and target-specific rules.
-  - prometheus_targets
 
 configMapGenerator:
   - name: monitoring-helm-values

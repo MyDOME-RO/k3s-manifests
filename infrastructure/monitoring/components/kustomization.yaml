@@ -7,3 +7,6 @@ resources:
   - ../snmp_exporter
   - ../traefik
   - ../unifi
+  # Private submodule: scrape targets and target-specific rules. It contains a
+  # PrometheusRule, so it must be applied after the stack installs the CRDs.
+  - ../prometheus_targets
