@@ -12,6 +12,7 @@ spec:
   createNamespace: true
   valuesContent: |-
     clusterRoleBinding:
+      create: true
       clusterRoleName: cluster-admin
     config:
       unsafeUseServiceAccountToken: true
