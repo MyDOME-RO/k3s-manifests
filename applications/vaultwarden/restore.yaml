@@ -1,0 +1,209 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vaultwarden-restore
+  namespace: vaultwarden
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vaultwarden-restore
+  namespace: vaultwarden
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["vaultwarden"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    resourceNames: ["vaultwarden-backup"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: ["vaultwarden-restore-lock"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vaultwarden-restore
+  namespace: vaultwarden
+subjects:
+  - kind: ServiceAccount
+    name: vaultwarden-restore
+    namespace: vaultwarden
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vaultwarden-restore
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vaultwarden-restore
+  namespace: flux-system
+rules:
+  - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+    resources: ["kustomizations"]
+    resourceNames: ["flux-system", "vaultwarden"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vaultwarden-restore
+  namespace: flux-system
+subjects:
+  - kind: ServiceAccount
+    name: vaultwarden-restore
+    namespace: vaultwarden
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vaultwarden-restore
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vaultwarden-restore
+  namespace: vaultwarden
+spec:
+  suspend: true
+  schedule: "0 0 1 1 *"
+  timeZone: Europe/Bucharest
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 10800
+      template:
+        spec:
+          serviceAccountName: vaultwarden-restore
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: vaultwarden
+                    topologyKey: kubernetes.io/hostname
+          initContainers:
+            - name: prepare-staging
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command: ["/bin/sh", "-ec", "mkdir -p /staging/work && chmod 700 /staging/work && chown 26:26 /staging/work"]
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["CHOWN"]
+              volumeMounts:
+                - name: staging
+                  mountPath: /staging
+            - name: stage-backup
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command: ["python3", "-u", "/scripts/stage_restore.py"]
+              securityContext:
+                runAsUser: 26
+                runAsGroup: 26
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                  readOnly: true
+                - name: staging
+                  mountPath: /staging
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          containers:
+            - name: restore
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command: ["python3", "-u", "/scripts/restore.py"]
+              env:
+                - name: TMPDIR
+                  value: /tmp
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["CHOWN", "DAC_OVERRIDE", "FOWNER"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: staging
+                  mountPath: /staging
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: database-credentials
+                  mountPath: /run/secrets/vaultwarden
+                  readOnly: true
+                - name: postgresql-ca
+                  mountPath: /etc/postgresql-ca
+                  readOnly: true
+                - name: temporary
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: vaultwarden-data
+            - name: staging
+              emptyDir: {}
+            - name: temporary
+              emptyDir: {}
+            - name: backups
+              nfs:
+                server: nas.mydome.ro
+                path: /volume4/Backups
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: vaultwarden-backup-scripts
+            - name: database-credentials
+              secret:
+                secretName: vaultwarden-config
+                items:
+                  - key: database-url
+                    path: database-url
+            - name: postgresql-ca
+              configMap:
+                name: postgresql-ca
