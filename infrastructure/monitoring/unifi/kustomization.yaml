@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - credentials.sops.yaml
+  - deployment.yaml
+  - podmonitor.yaml
+  - alerts.yaml
+configMapGenerator:
+  - name: unifi-controller-ca
+    namespace: monitoring
+    files:
+      - ca.crt=controller-ca.crt
+    options:
+      disableNameSuffixHash: true
+  - name: unifi-infrastructure-grafana-dashboard
+    namespace: monitoring
+    files:
+      - unifi-infrastructure.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: /tmp/dashboards/Infrastructure
+  - name: unifi-insights-grafana-dashboards
+    namespace: monitoring
+    files:
+      - unifipoller-client-insights.json
+      - unifipoller-network-sites.json
+      - unifipoller-uap-insights.json
+      - unifipoller-usg-insights.json
+      - unifipoller-usw-insights.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: /tmp/dashboards/Infrastructure/Unifi_Dashboards

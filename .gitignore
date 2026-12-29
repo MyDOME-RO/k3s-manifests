@@ -2,6 +2,9 @@
 .sops/
 *.agekey
 
+# Local plaintext SNMP exporter configuration
+/infrastructure/monitoring/snmp_exporter/snmp-config.yaml
+
 # Python validation helpers
 __pycache__/
 *.py[cod]

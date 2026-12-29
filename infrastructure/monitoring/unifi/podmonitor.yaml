@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: unpoller
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app: unpoller
+  jobLabel: app
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 1m
+      scrapeTimeout: 55s
+      relabelings:
+        - targetLabel: instance
+          replacement: gw.mydome.ro
+        - targetLabel: cluster
+          replacement: MyDOME
+        - targetLabel: infrastructure
+          replacement: MyDOME

@@ -1,0 +1,340 @@
+grafana:
+  persistence:
+    enabled: false
+  defaultDashboardsEnabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+    datasources:
+      enabled: true
+  grafana.ini:
+    auth.ldap:
+      enabled: true
+      allow_sign_up: true
+  envValueFrom:
+    LDAP_BIND_PASSWORD:
+      secretKeyRef:
+        name: grafana-ldap-bind
+        key: password
+  ldap:
+    enabled: true
+    config: |
+      [[servers]]
+      host = "mydome.ro"
+      port = 389
+      use_ssl = false
+      ssl_skip_verify = true
+      bind_dn = "CN=grafana.ro,OU=UsersNPA,DC=mydome,DC=ro"
+      bind_password = '$__env{LDAP_BIND_PASSWORD}'
+      search_filter = "(sAMAccountName=%s)"
+      search_base_dns = ["DC=mydome,DC=ro"]
+
+      [servers.attributes]
+      name = "givenName"
+      surname = "sn"
+      username = "sAMAccountName"
+      member_of = "memberOf"
+      email =  "mail"
+
+      [[servers.group_mappings]]
+      group_dn = "CN=GrafanaSuperAdmins,OU=GrafanaGroups,OU=Groups,DC=mydome,DC=ro"
+      org_role = "Admin"
+
+      [[servers.group_mappings]]
+      group_dn = "CN=GrafanaEditors,OU=GrafanaGroups,OU=Groups,DC=mydome,DC=ro"
+      org_role = "Editor"
+
+      [[servers.group_mappings]]
+      group_dn = "CN=GrafanaUsers,OU=GrafanaGroups,OU=Groups,DC=mydome,DC=ro"
+      org_role = "Viewer"
+
+prometheus:
+  prometheusSpec:
+    externalUrl: https://prometheus.k3s.mydome.ro
+    nodeSelector:
+      monitoring-storage: "true"
+    secrets:
+      - snmp-exporter-web-auth
+      - carbonio-exporter-auth
+      - carbonio-client-tls
+    configMaps:
+      - external-monitoring-targets
+      - monitoring-root-ca
+    additionalScrapeConfigs:
+      - job_name: snmp
+        honor_timestamps: true
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /snmp
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/snmp-exporter-web-auth/password
+        tls_config:
+          ca_file: /etc/prometheus/configmaps/monitoring-root-ca/ca.crt
+        relabel_configs:
+          - source_labels: [exporter_snmp_profile]
+            regex: .+
+            action: keep
+          - source_labels: [exporter_snmp_profile]
+            target_label: instance_type
+          - source_labels: [exporter_snmp_profile]
+            target_label: __param_module
+          - source_labels: [exporter_snmp_auth]
+            target_label: __param_auth
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__address__]
+            target_label: instance
+          - source_labels: [__address__, snmp_target_port]
+            regex: (.+);([0-9]+)
+            target_label: __param_target
+            replacement: $1:$2
+          - source_labels: [custom_address, snmp_target_port]
+            regex: (.+);([0-9]+)
+            target_label: __param_target
+            replacement: ${1}:${2}
+          - target_label: __address__
+            replacement: snmp-exporter.monitoring.svc:9116
+          - source_labels: [exporter]
+            regex: (.+)
+            target_label: __address__
+          - target_label: exporter_type
+            replacement: snmp
+          - target_label: job_type
+            replacement: SNMP
+          - target_label: protocol
+            replacement: SNMP
+          - source_labels: [exporter_snmp_profile]
+            target_label: job
+            replacement: snmp_${1}
+          - source_labels: [instance]
+            regex: ([a-zA-Z0-9_\-]+).*
+            target_label: instance_short
+            replacement: ${1}
+          - source_labels: [cluster]
+            regex: ^$
+            target_label: cluster
+            replacement: MyDOME
+          - regex: exporter_blackbox.*
+            action: labeldrop
+          - regex: custom_.*
+            action: labeldrop
+        metric_relabel_configs:
+          - source_labels: [ifName]
+            regex: (docker|sit|lo).*
+            action: drop
+        file_sd_configs:
+          - files:
+              - /etc/prometheus/configmaps/external-monitoring-targets/*.yaml
+            refresh_interval: 10m
+      - job_name: node_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /node_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_node_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+      - job_name: bind_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /bind_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_bind_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+      - job_name: mysqld_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /mysqld_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_mysqld_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+      - job_name: consul_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /consul_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_consul_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+      - job_name: openldap_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /openldap_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_openldap_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+      - job_name: nginx_exporter
+        scrape_interval: 1m
+        scrape_timeout: 1m
+        metrics_path: /nginx_exporter
+        scheme: https
+        basic_auth:
+          username: prometheus_mydome
+          password_file: /etc/prometheus/secrets/carbonio-exporter-auth/password
+        tls_config:
+          cert_file: /etc/prometheus/secrets/carbonio-client-tls/tls.crt
+          key_file: /etc/prometheus/secrets/carbonio-client-tls/tls.key
+        relabel_configs:
+          - source_labels: [exporter_nginx_exporter]
+            regex: ([tT]rue|[yY]es)
+            action: keep
+          - source_labels: [__address__]
+            regex: '([^:]+)(?::[0-9]+)?'
+            target_label: instance
+            replacement: $1
+          - source_labels: [instance]
+            regex: '([a-zA-Z0-9_-]+).*'
+            target_label: instance_short
+            replacement: $1
+          - regex: exporter_.*
+            action: labeldrop
+        file_sd_configs:
+          - files: [/etc/prometheus/configmaps/external-monitoring-targets/*.yaml]
+            refresh_interval: 10m
+    replicas: 1
+    retention: 30d
+    retentionSize: 16GB
+    storageSpec:
+      emptyDir: {}
+      disableMountSubPath: true
+    volumes:
+      - name: prometheus-existing-data
+        persistentVolumeClaim:
+          claimName: prometheus-monitoring-db
+    containers:
+      - name: prometheus
+        volumeMounts:
+          - name: prometheus-existing-data
+            mountPath: /prometheus
+
+alertmanager:
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
+
+kubeControllerManager:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+kubeProxy:
+  enabled: false

@@ -1,9 +1,16 @@
 import unittest
 
-from scripts.validate_helm import chart_requests
+import yaml
+
+from scripts.validate_helm import HelmSafeLoader, chart_requests
 
 
 class ChartRequestsTests(unittest.TestCase):
+    def test_chart_crd_enum_accepts_plain_equals(self):
+        rendered = "enum:\n  - =\n  - '!='\n"
+        self.assertEqual(list(yaml.load_all(rendered, Loader=HelmSafeLoader)),
+                         [{"enum": ["=", "!="]}])
+
     def test_flux_oci_and_k3s_chart_values_are_preserved(self):
         repository = {
             "apiVersion": "source.toolkit.fluxcd.io/v1", "kind": "HelmRepository",

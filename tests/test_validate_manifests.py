@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.validate_manifests import check_flux_path, check_secret, check_tracked_secrets, prepare_document
+from scripts.validate_manifests import (check_flux_path, check_secret, check_tracked_secrets, prepare_document,
+                                        submodule_placeholders)
 
 
 class SecretTests(unittest.TestCase):
@@ -68,6 +69,21 @@ class PrepareDocumentTests(unittest.TestCase):
     def test_other_resources_are_not_modified(self):
         resource = {"apiVersion": "v1", "kind": "ConfigMap", "sops": {"unexpected": True}}
         self.assertEqual(prepare_document(resource), resource)
+
+
+class SubmodulePlaceholderTests(unittest.TestCase):
+    def test_only_missing_submodules_get_a_temporary_kustomization(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / ".gitmodules").write_text(
+                '[submodule "a"]\n\tpath = absent\n[submodule "b"]\n\tpath = present\n')
+            (root / "absent").mkdir()
+            (root / "present").mkdir()
+            (root / "present" / "file").write_text("real")
+            with submodule_placeholders(root):
+                self.assertTrue((root / "absent" / "kustomization.yaml").is_file())
+                self.assertFalse((root / "present" / "kustomization.yaml").exists())
+            self.assertEqual(list((root / "absent").iterdir()), [])
 
 
 class FluxPathTests(unittest.TestCase):

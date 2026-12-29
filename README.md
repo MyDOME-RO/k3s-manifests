@@ -50,6 +50,43 @@ The OpenEBS controller and node driver run only on nodes with the
 prepared `vg_k3s_openebs` volume group. OpenEBS LVM volumes are node-local;
 they are not replicated or backed up by OpenEBS.
 
+## Monitoring
+
+Flux creates the monitoring namespace before trust-manager, then reconciles the
+stack before the monitoring components so that the Prometheus Operator CRDs
+exist before their PodMonitors and rules are applied. The stack depends on
+node labels, OpenEBS, cert-manager and trust-manager. Prometheus runs on a node
+labeled `monitoring-storage=true`.
+
+The single Prometheus replica mounts the `prometheus-monitoring-db` OpenEBS PVC
+at `/prometheus` using an operator container override. The `emptyDir` in the
+storage specification is an unused operator-generated volume, not the TSDB
+storage. Do not increase the replica count while sharing this ReadWriteOnce
+claim. Ensure the labeled node has a prepared OpenEBS volume group.
+
+The Grafana LDAP bind password and SNMP exporter credentials are SOPS-encrypted.
+Grafana currently connects to LDAP without transport encryption; enable
+STARTTLS or LDAPS when the directory server supports it. Alertmanager currently
+uses the chart's null receiver and does not deliver notifications.
+
+### Private target submodule
+
+Scrape targets and target-specific rules live in the private
+`MyDOME-RO/k3s-monitoring-targets` repository, checked out as
+`infrastructure/monitoring/prometheus_targets`. Keep hostnames from that
+repository out of this public one.
+
+- Clone with `git clone --recurse-submodules`, or run
+  `git submodule update --init` in an existing checkout.
+- Flux sets `recurseSubmodules: true`, so the identity in the `flux-system`
+  Secret needs read access to both repositories (a GitHub deploy key cannot be
+  shared between them).
+- To change targets, push to the private repository first, then update the
+  submodule commit here through a pull request. Add new target files to the
+  private `kustomization.yaml`.
+- CI has no access to the private repository and replaces it with a placeholder.
+  Run `kubectl kustomize infrastructure/monitoring` locally to check changes.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment

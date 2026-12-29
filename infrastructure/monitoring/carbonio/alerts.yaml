@@ -1,0 +1,88 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: carbonio
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: carbonio-mail
+      rules:
+        - alert: ExternalExporterDown
+          expr: up{job=~"node_exporter|bind_exporter|mysqld_exporter|consul_exporter|openldap_exporter|nginx_exporter"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: Exporters
+          annotations:
+            summary: External exporter scrape failed
+            description: '{{ $labels.job }} on {{ $labels.instance }} has been unreachable for five minutes.'
+        - alert: CarbonioUserMailboxQuota_Warn
+          expr: 100 * carbonio_mailbox_used_bytes{job="node_exporter"} / (carbonio_mailbox_quota_bytes{job="node_exporter"} > 0) > 85 <= 95
+          for: 1m
+          labels:
+            severity: warning
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: Mailboxes
+          annotations:
+            summary: 'Carbonio mailbox quota warning for {{ $labels.account }}'
+            description: 'Mailbox {{ $labels.account }} on {{ $labels.instance }} has used {{ $value }}% of its quota.'
+        - alert: CarbonioUserMailboxQuota_Crit
+          expr: 100 * carbonio_mailbox_used_bytes{job="node_exporter"} / (carbonio_mailbox_quota_bytes{job="node_exporter"} > 0) > 95
+          for: 1m
+          labels:
+            severity: critical
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: Mailboxes
+          annotations:
+            summary: 'Carbonio mailbox quota critical for {{ $labels.account }}'
+            description: 'Mailbox {{ $labels.account }} on {{ $labels.instance }} has used {{ $value }}% of its quota.'
+        - alert: CarbonioQueueWarning
+          expr: postfix_queue_stat{job="node_exporter"} > 10 and on (job, instance) carbonio_version_info{job="node_exporter"}
+          for: 1h
+          labels:
+            severity: warning
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: MailQueues
+          annotations:
+            summary: 'Carbonio mail queue warning: {{ $labels.queue }}={{ $value }}'
+            description: 'Queue {{ $labels.queue }} on {{ $labels.instance }} has had more than 10 messages for one hour.'
+        - alert: CarbonioQueueCritical
+          expr: postfix_queue_stat{job="node_exporter"} > 30 and on (job, instance) carbonio_version_info{job="node_exporter"}
+          for: 15m
+          labels:
+            severity: critical
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: MailQueues
+          annotations:
+            summary: Carbonio mail queue critical
+            description: 'Queue {{ $labels.queue }} on {{ $labels.instance }} has more than 30 messages for 15 minutes ({{ $value }}).'
+        - alert: CarbonioBounceRate
+          expr: rate(postfix_bounced_total{job="node_exporter"}[5m]) > 10 and on (job, instance) carbonio_version_info{job="node_exporter"}
+          for: 30m
+          labels:
+            severity: warning
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: MailQueues
+          annotations:
+            summary: Carbonio high bounce rate
+            description: '{{ $value }} bounces per second on {{ $labels.instance }}.'
+        - alert: CarbonioSmtpErrors
+          expr: rate(postfix_smtp_error_total{job="node_exporter"}[5m]) > 5 and on (job, instance) carbonio_version_info{job="node_exporter"}
+          for: 15m
+          labels:
+            severity: warning
+            alert_groupid: CarbonioMail
+            alert_category: Service
+            alert_subcategory: MailQueues
+          annotations:
+            summary: Carbonio SMTP errors detected
+            description: '{{ $value }} SMTP errors per second on {{ $labels.instance }}.'

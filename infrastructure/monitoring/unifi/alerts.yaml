@@ -1,0 +1,128 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: unifi
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: unifi
+      rules:
+        - alert: UnpollerScrapeUnavailable
+          expr: up{job="unpoller"} == 0 or absent(up{job="unpoller"})
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi exporter is unavailable
+            description: Prometheus cannot scrape Unpoller; check the pod, network and controller connection.
+        - alert: UnifiDeviceMetricsMissing
+          expr: absent(unpoller_device_info{job="unpoller"})
+          for: 15m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi device metrics are missing
+            description: No UniFi devices are being reported; check controller connectivity, TLS and credentials.
+        - alert: UnifiDeviceTemperatureWarning
+          expr: unpoller_device_temperature_celsius{job="unpoller"} > 60 < 65
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi device temperature is high
+            description: '{{ $labels.name }} on {{ $labels.instance }} is at {{ $value }} C (warning above 60 C).'
+        - alert: UnifiDeviceTemperatureCritical
+          expr: unpoller_device_temperature_celsius{job="unpoller"} >= 65
+          for: 5m
+          labels:
+            severity: critical
+            category: UniFi
+          annotations:
+            summary: UniFi device temperature is critical
+            description: '{{ $labels.name }} on {{ $labels.instance }} is at {{ $value }} C (critical at 65 C).'
+        - alert: UnifiDeviceMemoryHigh
+          expr: unpoller_device_memory_utilization_ratio{job="unpoller",type!="udm"} > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi device memory usage is high
+            description: '{{ $labels.name }} on {{ $labels.instance }} memory utilization is {{ $value }} (above 0.85).'
+        - alert: UnifiDeviceCPUHigh
+          expr: unpoller_device_cpu_utilization_ratio{job="unpoller"} > 0.9
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi device CPU usage is high
+            description: '{{ $labels.name }} on {{ $labels.instance }} CPU utilization is {{ $value }} (above 0.9).'
+        - alert: UnifiPortReceiveCapacityHigh
+          expr: 8 * rate(unpoller_device_port_receive_bytes_total{job="unpoller"}[5m]) / (unpoller_device_port_port_speed_bps{job="unpoller"} > 0) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port receive utilization is high
+            description: '{{ $labels.port_id }} ({{ $labels.port_name }}) on {{ $labels.instance }} receive utilization is {{ $value | humanizePercentage }} of link speed for 10 minutes.'
+        - alert: UnifiPortTransmitCapacityHigh
+          expr: 8 * rate(unpoller_device_port_transmit_bytes_total{job="unpoller"}[5m]) / (unpoller_device_port_port_speed_bps{job="unpoller"} > 0) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port transmit utilization is high
+            description: '{{ $labels.port_id }} ({{ $labels.port_name }}) on {{ $labels.instance }} transmit utilization is {{ $value | humanizePercentage }} of link speed for 10 minutes.'
+        - alert: UnifiPortTransmitErrors
+          expr: rate(unpoller_device_port_transmit_errors_total{job="unpoller"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port transmit errors
+            description: '{{ $labels.name }} port {{ $labels.port_id }} on {{ $labels.instance }} has {{ $value }} transmit errors per second.'
+        - alert: UnifiPortReceiveErrors
+          expr: rate(unpoller_device_port_receive_errors_total{job="unpoller"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port receive errors
+            description: '{{ $labels.name }} port {{ $labels.port_id }} on {{ $labels.instance }} has {{ $value }} receive errors per second.'
+        - alert: UnifiPortTransmitDrops
+          expr: rate(unpoller_device_port_transmit_dropped_total{job="unpoller"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port transmit drops
+            description: '{{ $labels.name }} port {{ $labels.port_id }} on {{ $labels.instance }} has {{ $value }} transmit drops per second.'
+        - alert: UnifiPortReceiveDrops
+          expr: rate(unpoller_device_port_receive_dropped_total{job="unpoller"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi port receive drops
+            description: '{{ $labels.name }} port {{ $labels.port_id }} on {{ $labels.instance }} has {{ $value }} receive drops per second.'
+        - alert: UnifiClientWeakSignal
+          expr: unpoller_client_radio_signal_db{job="unpoller"} < -70
+          for: 10m
+          labels:
+            severity: warning
+            category: UniFi
+          annotations:
+            summary: UniFi client signal is weak
+            description: '{{ $labels.name }} on {{ $labels.ap_name }} has a signal of {{ $value }} dBm for at least 10 minutes.'
