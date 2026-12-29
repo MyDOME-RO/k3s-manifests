@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Node
 metadata:
-  name: k3s-ml350g10
+  name: k3s-hpml350g10
   annotations:
     kustomize.toolkit.fluxcd.io/ssa: merge
   labels:
