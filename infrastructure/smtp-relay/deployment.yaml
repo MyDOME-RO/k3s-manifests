@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smtp-relay
+  namespace: smtp-relay
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: smtp-relay
+  template:
+    metadata:
+      labels:
+        app: smtp-relay
+    spec:
+      automountServiceAccountToken: false
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: smtp-relay
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: msmtpd
+          image: ghcr.io/loorisr/msmtpd-docker:1.8.34@sha256:54dc0a8c2fd40ac0b8a138358adca843a09e8d4613d00639a4659a8264384c78
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: smtp
+              containerPort: 2500
+              protocol: TCP
+          env:
+            - name: SMTP_HOST
+              value: smtp.zoho.eu
+            - name: SMTP_PORT
+              value: "587"
+            - name: SMTP_AUTH
+              value: "on"
+            - name: SMTP_TLS
+              value: "on"
+            - name: SMTP_STARTTLS
+              value: "on"
+            - name: SMTP_TLS_CHECKCERT
+              value: "on"
+            - name: SMTP_DOMAIN
+              value: mydome.ro
+            - name: SMTP_USER_FILE
+              value: /run/secrets/smtp/username
+            - name: SMTP_PASSWORD_FILE
+              value: /run/secrets/smtp/password
+            - name: SMTP_FROM_FILE
+              value: /run/secrets/smtp/username
+            - name: SMTP_ALLOW_FROM_OVERRIDE
+              value: "off"
+            - name: SMTP_SET_FROM_HEADER
+              value: "on"
+          startupProbe:
+            tcpSocket:
+              port: smtp
+            failureThreshold: 24
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: smtp
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - /healthcheck/healthcheck.sh
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: credentials
+              mountPath: /run/secrets/smtp
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: healthcheck
+              mountPath: /healthcheck
+              readOnly: true
+      volumes:
+        - name: credentials
+          secret:
+            secretName: smtp-upstream
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: healthcheck
+          configMap:
+            name: smtp-relay-healthcheck
