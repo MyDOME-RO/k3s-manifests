@@ -30,6 +30,7 @@ volume:
       type: "persistentVolumeClaim"
       size: "12Gi"
       storageClass: "openebs-lvm"
+      maxVolumes: 20
   logs:
     type: "emptyDir"
 

@@ -11,4 +11,4 @@ spec:
   storageClassName: seaweedfs-storage
   resources:
     requests:
-      storage: 2Gi
+      storage: 5Gi
