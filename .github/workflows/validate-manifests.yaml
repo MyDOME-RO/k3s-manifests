@@ -16,7 +16,7 @@ concurrency:
 jobs:
   validate:
     name: YAML, Kustomize and schemas
-    runs-on: mydome-k3s
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       # renovate: datasource=github-releases depName=kubernetes/kubernetes
