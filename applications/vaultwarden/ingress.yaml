@@ -12,9 +12,20 @@ spec:
   tls:
     - hosts:
         - vaultwarden.k3s.mydome.ro
+        - vaultwarden.mydome.ro
       secretName: vaultwarden-tls
   rules:
     - host: vaultwarden.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vaultwarden
+                port:
+                  name: http
+    - host: vaultwarden.mydome.ro
       http:
         paths:
           - path: /
@@ -47,6 +58,16 @@ spec:
   ingressClassName: traefik
   rules:
     - host: vaultwarden.k3s.mydome.ro
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vaultwarden
+                port:
+                  name: http
+    - host: vaultwarden.mydome.ro
       http:
         paths:
           - path: /
