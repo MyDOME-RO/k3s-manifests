@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: homeassistant-db
+    namespace: postgresql
+    labels:
+        cnpg.io/reload: "true"
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:uiPl+awNcoW3Ol5ukQ==,iv:7sLBx8YppyfhnoOb+A83M9eTqpF+GVR5hz4XvbuPpxk=,tag:KeXThmnVeFYKgJSPh1NwtA==,type:str]
+    password: ENC[AES256_GCM,data:ODAS6TSrVVzcr+TNrJPJGRUSPxAf3XZplFQlSWNbE3c2qVqY9Fh3eVzaFrgw/3fQHphIx3kMILtwIDUPdfGOvA==,iv:CgXRGMmEPIFnuUYns+1QFCBS35lVRlFzvdIdhuJeq5g=,tag:l3QpZnR4xhtQvjEDvkwqqg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKTzRFRDJjZTNmNjE1ejV2
+            RXVPWGpXa1k4dU1wRjdQN252REdTTUYrRlVvClNMN2IzWk93MkFMRGVhSXRNSzFU
+            TmJvZDd1enhYVnpVU095MGF4NHhiVGMKLS0tIFNXYVlxUE9hZUdOcDJSRytyZGdu
+            ekxnRHorMVJvbWZHeVREREQ0TDFUME0KGkR/QxpYIZfy5oHJK3Lely0xAPkklJ10
+            DP2H23MYWgu+wj4fYWq8gS4vk6jN6cIPbqxlB/Ok+P+su1mBjJ8Z9w==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1c0aktzka0hf8gkcrwzyw5n6yshaxxyfrpu4spup306h056rjge5sh2lpwd
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-30T09:12:32Z"
+    mac: ENC[AES256_GCM,data:h+4Sr8adwtGA9tSREhG7pKHyHKQN0sxCPaIr9yRc5+dKaw7yqymsJZGXYmtEA64kC6+9/rWPvxmZeZWvR8uso0/k+jCFbPdPpaaKnoAlcUurvXIgLPD0eupJdv5+UKWA8kOBqgjddE2Zj1GTM83k/lCjB+gIOjNwIt4fbBmV3SA=,iv:a5YK3dyPdTX2VxHwDzJeh63g7kvCUOivtjImivn/tuo=,tag:UGjoVkE2YB9fUQtj5185gw==,type:str]
+    version: 3.13.3

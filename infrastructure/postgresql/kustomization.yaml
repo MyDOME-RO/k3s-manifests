@@ -4,4 +4,5 @@ resources:
   - semaphoreui-db.sops.yaml
   - vaultwarden-db.sops.yaml
   - vaultwarden-database.yaml
+  - homeassistant-db.sops.yaml
   - cluster.yaml

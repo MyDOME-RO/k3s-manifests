@@ -24,6 +24,11 @@ spec:
         login: true
         passwordSecret:
           name: vaultwarden-db
+      - name: homeassistant
+        ensure: present
+        login: true
+        passwordSecret:
+          name: homeassistant-db
   storage:
     storageClass: openebs-lvm
     size: 5Gi
