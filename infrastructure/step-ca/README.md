@@ -96,24 +96,33 @@ designed for this; check them.
 ### Interactive script
 
 The scripts live in the parent `MyDOME` repository, under `scripts/`; its
-`scripts/README.md` has the full usage guide. They need
-a kubeconfig that can read the `step-ca` certificate ConfigMap and the device
-password Secret. They default to `k3s-kube.yaml` at that repository's root; set
-`K3S_KUBECONFIG` to use another file. From the `MyDOME` root:
+`scripts/README.md` has the full usage guide with examples. They need a
+kubeconfig that can get the device password Secret, and default to `k3s.yaml`
+at that repository's root. From the `MyDOME` root:
 
 ```sh
-K3S_KUBECONFIG="$PWD/k3s.yaml" ./scripts/issue-device-certificate.sh
+# Asks for the details
+./scripts/issue-device-certificate.sh
+
+# Or give them as options
+./scripts/issue-device-certificate.sh \
+  --cn switch.mydome.ro --san 192.0.2.10
+
+# Or sign a request made on the device, so its key never leaves it
+./scripts/issue-device-certificate.sh --csr device.csr
 ```
 
-The script asks for the common name, SANs, validity (default `1y`) and output
-directory, and asks you to confirm the root fingerprint. It offers to install
-missing tools (Homebrew on macOS, apt on Ubuntu).
+The script trusts only
+[mydome-root-ca.crt](../controllers/cert-manager/pki/mydome-root-ca.crt), checks
+that the CA is reachable before asking anything, and warns if a certificate
+would outlive the intermediate CA. It can also write a PKCS#12 file and use RSA
+or ECDSA keys.
 
-It writes an **unencrypted** RSA-2048 `device.key`, plus `device.csr`,
-`device.crt` (leaf and intermediate) and `root-ca.crt`, into a new private
-directory under `./certificates_tmp` by default. Git ignores that directory
-name, but the key is still on disk: delete it once it is installed on the
-device.
+Unless a CSR is given, it writes an **unencrypted** `device.key`, plus
+`device.csr`, `device.crt` (leaf and intermediate) and `root-ca.crt`, into a new
+private directory under `./certificates_tmp` by default. Git ignores that
+directory name, but the key is still on disk: delete it once it is installed on
+the device.
 
 ### Manual issuance
 
