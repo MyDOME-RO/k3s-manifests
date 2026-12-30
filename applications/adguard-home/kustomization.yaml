@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: adguard-home
+resources:
+  - namespace.yaml
+  - adguard-credentials.sops.yaml
+  - service.yaml
+  - statefulset.yaml
+  - sync.yaml
+  - ingress.yaml
+  - pdb.yaml
+  - backup.yaml
+configMapGenerator:
+  - name: adguard-home-backup
+    files:
+      - scripts/backup.sh
+  - name: adguard-home-healthcheck
+    files:
+      - scripts/healthcheck.sh
+  - name: adguard-home-seed
+    files:
+      - scripts/seed-config.sh
+      - config/AdGuardHome.yaml

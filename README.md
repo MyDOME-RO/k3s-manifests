@@ -146,6 +146,31 @@ until the proxy is trusted:
    add the trusted proxy `10.42.0.0/16` (the pod network).
 3. Confirm the change within five minutes, or Home Assistant reverts it.
 
+## AdGuard Home
+
+Two replicas run in the `adguard-home` namespace:
+
+- DNS: `172.16.11.111`, port 53 (UDP and TCP)
+- UI: `https://adguard-home.k3s.mydome.ro`, user `adguard-home-admin`; the
+  password is in `applications/adguard-home/adguard-credentials.sops.yaml`
+
+Make changes in this UI only. It serves replica 0, and `adguard-home-sync`
+copies its settings to replica 1 every minute.
+
+`config/AdGuardHome.yaml` only seeds an empty volume. Later edits to that file,
+or to the Secret, do not change an existing installation. To change the
+password, update `password` and `password-hash` in the Secret, then the `users`
+entry in `/opt/adguardhome/conf/AdGuardHome.yaml` on both replicas.
+
+A nightly job archives replica 0 to
+`nas.mydome.ro:/volume4/Backups/k3s-applications/adguard-home` for 14 days. If
+replica 0's volume is lost, it starts with the seed defaults, which sync then
+copies to replica 1. Scale `adguard-home-sync` to 0 (with the `adguard-home`
+Flux Kustomization suspended) and restore the archive before resuming.
+
+Monitoring is in `infrastructure/monitoring/adguard-home`: one exporter per
+replica, alerts and the **AdGuard Home operations** Grafana dashboard.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment
