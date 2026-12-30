@@ -134,6 +134,18 @@ components; Prometheus waits for its target ConfigMap before starting.
 - CI has no access to the private repository and replaces it with a placeholder.
   Run `kubectl kustomize infrastructure/monitoring` locally to check changes.
 
+## Home Assistant
+
+Home Assistant keeps its HTTP settings on its data volume, not in
+`configuration.yaml`. On a new or wiped volume, the ingress returns HTTP 400
+until the proxy is trusted:
+
+1. Run `kubectl -n smarthome port-forward deploy/home-assistant 8123:8123` and
+   open `http://localhost:8123`.
+2. Under **Settings** > **System** > **Network**, enable `X-Forwarded-For` and
+   add the trusted proxy `10.42.0.0/16` (the pod network).
+3. Confirm the change within five minutes, or Home Assistant reverts it.
+
 ## kube-vip and ServiceLB
 
 kube-vip owns the `traefik-vip` LoadBalancer Service. The Ansible K3s deployment
