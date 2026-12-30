@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - servicemonitor.yaml
+  - podmonitor-openebs.yaml
+  - alerts.yaml
+configMapGenerator:
+  - name: seaweedfs-grafana-dashboard
+    namespace: monitoring
+    files:
+      - seaweedfs-dashboard.json=dashboard.json
+      # Copied from the SeaweedFS 4.59 Helm chart (Apache-2.0); only the title differs.
+      - seaweedfs-upstream-dashboard.json=upstream-dashboard.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: /tmp/dashboards/Infrastructure

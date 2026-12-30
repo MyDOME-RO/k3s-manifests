@@ -1,0 +1,33 @@
+---
+# Defined here rather than through the chart's monitoring option, so that
+# installing SeaweedFS does not depend on the Prometheus Operator CRDs.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: seaweedfs
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - seaweedfs
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+      app.kubernetes.io/instance: seaweedfs
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [master, volume, filer, s3]
+  endpoints:
+    - port: metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      relabelings:
+        # The filer has a second service that selects the same pod.
+        - sourceLabels: [__meta_kubernetes_service_name]
+          regex: seaweedfs-filer-client
+          action: drop
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
