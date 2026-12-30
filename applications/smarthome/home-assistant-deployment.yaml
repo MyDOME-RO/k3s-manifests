@@ -88,3 +88,5 @@ spec:
         - name: mydome-root-ca
           configMap:
             name: mydome-root-ca
+            # A missing certificate must not keep Home Assistant from starting.
+            optional: true
