@@ -66,6 +66,9 @@ spec:
             - name: postgresql-ca
               mountPath: /etc/home-assistant/postgresql-ca
               readOnly: true
+            - name: mydome-root-ca
+              mountPath: /config/additional_ca
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -82,3 +85,6 @@ spec:
         - name: postgresql-ca
           configMap:
             name: postgresql-ca
+        - name: mydome-root-ca
+          configMap:
+            name: mydome-root-ca

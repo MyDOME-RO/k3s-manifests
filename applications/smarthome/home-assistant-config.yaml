@@ -7,5 +7,9 @@ data:
   configuration.yaml: |
     default_config:
 
+    # Trusts the certificates mounted in /config/additional_ca.
+    additional_ca:
+      MyDOME_Root: mydome_root_ca.crt
+
     recorder:
       db_url: !secret recorder_db_url

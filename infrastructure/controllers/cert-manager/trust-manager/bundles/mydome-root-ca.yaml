@@ -1,0 +1,17 @@
+---
+# Public certificate only; the root key never leaves cert-manager.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: mydome-root-ca
+spec:
+  sources:
+    - secret:
+        name: mydome-root-ca-secret
+        key: tls.crt
+  target:
+    configMap:
+      key: mydome_root_ca.crt
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: smarthome
