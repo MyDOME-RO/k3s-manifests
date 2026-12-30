@@ -1,5 +1,6 @@
 ---
-# Public certificate only; the root key never leaves cert-manager.
+# Public root certificate only. Sources are read from the trust namespace
+# (postgresql), where ca.crt of this secret is the MyDOME K3s Root CA.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
@@ -7,8 +8,8 @@ metadata:
 spec:
   sources:
     - secret:
-        name: mydome-root-ca-secret
-        key: tls.crt
+        name: postgresql-intermediate-ca
+        key: ca.crt
   target:
     configMap:
       key: mydome_root_ca.crt
