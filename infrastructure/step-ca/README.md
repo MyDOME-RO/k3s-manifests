@@ -95,7 +95,8 @@ designed for this; check them.
 
 ### Interactive script
 
-The scripts live in the parent `MyDOME` repository, under `scripts/`. They need
+The scripts live in the parent `MyDOME` repository, under `scripts/`; its
+`scripts/README.md` has the full usage guide. They need
 a kubeconfig that can read the `step-ca` certificate ConfigMap and the device
 password Secret. They default to `k3s-kube.yaml` at that repository's root; set
 `K3S_KUBECONFIG` to use another file. From the `MyDOME` root:
@@ -110,9 +111,9 @@ missing tools (Homebrew on macOS, apt on Ubuntu).
 
 It writes an **unencrypted** RSA-2048 `device.key`, plus `device.csr`,
 `device.crt` (leaf and intermediate) and `root-ca.crt`, into a new private
-directory under `./certificates_tmp` by default. That directory is not ignored
-by the `MyDOME` repository: do not commit it, and delete the key once it is
-installed on the device.
+directory under `./certificates_tmp` by default. Git ignores that directory
+name, but the key is still on disk: delete it once it is installed on the
+device.
 
 ### Manual issuance
 
