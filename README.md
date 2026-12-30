@@ -233,6 +233,12 @@ for distribution to clients.
 Keep an offline copy of the age key (and Ansible vault password): losing both
 the cluster and the key means losing the root CA.
 
+## step-ca
+
+[step-ca](infrastructure/step-ca/README.md) serves ACME at
+`https://ca.k3s.mydome.ro/acme/acme/directory` and issues network-device
+certificates. Its README explains how to get the provisioner passwords.
+
 ## Headlamp login
 
 The chart's built-in `headlamp` ServiceAccount is bound to `cluster-admin`

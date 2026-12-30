@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: step-ca-step-certificates-config
+  namespace: step-ca
+  annotations:
+    helm.sh/resource-policy: keep
+    kustomize.toolkit.fluxcd.io/prune: disabled
+data:
+  ca.json: |
+    {
+      "address": ":9000",
+      "authority": {
+        "claims": {
+          "defaultHostSSHCertDuration": "720h",
+          "defaultTLSCertDuration": "24h",
+          "defaultUserSSHCertDuration": "24h",
+          "disableRenewal": false,
+          "maxHostSSHCertDuration": "1680h",
+          "maxTLSCertDuration": "24h",
+          "maxUserSSHCertDuration": "24h",
+          "minHostSSHCertDuration": "5m",
+          "minTLSCertDuration": "5m",
+          "minUserSSHCertDuration": "5m"
+        },
+        "enableAdmin": true,
+        "provisioners": [
+          {
+            "name": "Admin JWK",
+            "type": "JWK",
+            "key": {
+              "use": "sig",
+              "kty": "EC",
+              "kid": "5xjFn52GugDqbEIiGoanyhTQ0moKYiqDR4i8g2dhcaI",
+              "crv": "P-256",
+              "alg": "ES256",
+              "x": "bEF7yNdF3HQ32rOfKsjTIo7xCg6KM3ocSYRdT1iyFfg",
+              "y": "UrgdwTIWyjRhiX3TuP9of6YZPI8ZR2TwOkYndaGyQP0"
+            },
+            "encryptedKey": "eyJhbGciOiJQQkVTMi1IUzI1NitBMTI4S1ciLCJjdHkiOiJqd2sranNvbiIsImVuYyI6IkEyNTZHQ00iLCJwMmMiOjYwMDAwMCwicDJzIjoicnFLRjBDMzdVa3JYUkZ2LU5tWW5RdyJ9.OPR8voFpUnBvTjyyHRcoP3cQyisBP_0X_w__4maNi7XDOg-lPuym5Q.ckQutJZTSWKN0dc9.4qhtxptya5uFxzPa7S47mQlPH7_U2gE7kYhuNGI3HnMi3j58pnehnQUrUV3D0YIOa5c5Dwi2hVOviL6E97qdZXXnq3Cy3A7p3BomFuB-07qFdLphwzLRPxL2zj-zSRmfnw20wkBDQPhU-73CFTfFMXDCnJwiqmEUb8YnnKtJhDU-dAzYtWqeF4TqQE_MQTV5_Mv85dG7OSXQT0tQJc-btORBCEXvrHz49kaD9OIQcOl3OxPU-iLhIBlEQ95iYUoPy1HPYZ9O3pzsqDPNJHZOhXmNVu0XCElSVJQAPzG9ouww-WDFWt_ULDrr-Yz3QvRXICYRk_6d6lQj4VNWheY.zxz219SAxF33XNXKOb4sIA"
+          },
+          {
+            "name": "network-devices",
+            "type": "JWK",
+            "key": {
+              "use": "sig",
+              "kty": "EC",
+              "kid": "HKj7BGny1Gp9a3brwT2PH2z0gftHnwUgxy0w2SUaVyM",
+              "crv": "P-256",
+              "alg": "ES256",
+              "x": "kkJinaeRJHF0CpacekR5qGWhCpYQqkvM9JiVgoesNc8",
+              "y": "rGkbKTnrpjdTwa2T2pcd7GcaLa4ozC790ieErsz9H7I"
+            },
+            "encryptedKey": "eyJhbGciOiJQQkVTMi1IUzI1NitBMTI4S1ciLCJjdHkiOiJqd2sranNvbiIsImVuYyI6IkEyNTZHQ00iLCJwMmMiOjYwMDAwMCwicDJzIjoibk9UQng5cEhSdFROOC1CVlJIcTRaZyJ9.OznPo00xhiTPannBdL11AOqiKsmeqmsWwiM3FFbaYGvLfXlCqPvdDQ.vUqcxSHJEkLjCp5l.C6H6JxxV-UKG_zeio2TlxnTpSNVEw0h-S1T3mB3_oMG3gEkoKlGWNEs8YUOOz-0O8bqxO65DanwWIGY6rAhSKcyZkwk-2OBMqZOrjYQQJfptHEb753T90yle07kRmtCXBIzjGCND7vpoYWK0JRZT2ZGsnki2xqmnQ3yay58ifu43cnZOiGrGRQkMnN-pgE34JyZPEbUStNPx5x6Qcz8sv3lgO_RA8AtcaHTOLrJOFIgB2LQkWYPRdD8PEc0sGwXQDfk-AD8XB09nGpyPFE4fLFfYAED9HSiftiDKFQ_00m7j60v0w-4evPJjZGy0YCynLvjsmy85vxRvsUaa4o0.zChIX7TceQ9a6s3_U0irRw",
+            "claims": {
+              "defaultTLSCertDuration": "8760h",
+              "maxTLSCertDuration": "8760h",
+              "enableSSHCA": false
+            }
+          },
+          {
+            "name": "acme",
+            "type": "ACME"
+          }
+        ]
+      },
+      "crt": "/home/step/certs/intermediate_ca.crt",
+      "db": {
+        "dataSource": "/home/step/db",
+        "type": "badgerv2"
+      },
+      "dnsNames": [
+        "ca.mydome.ro",
+        "ca.k3s.mydome.ro",
+        "step-ca-step-certificates.step-ca.svc.cluster.local"
+      ],
+      "federateRoots": [],
+      "key": "/home/step/secrets/intermediate_ca_key",
+      "logger": {
+        "format": "json"
+      },
+      "root": "/home/step/certs/root_ca.crt",
+      "tls": {
+        "cipherSuites": [
+          "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305",
+          "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "TLS_AES_128_GCM_SHA256"
+        ],
+        "maxVersion": 1.3,
+        "minVersion": 1.2,
+        "renegotiation": false
+      }
+    }
+  defaults.json: |
+    {
+      "ca-config": "/home/step/config/ca.json",
+      "ca-url": "https://step-ca-step-certificates.step-ca.svc.cluster.local",
+      "fingerprint": "197048200f3d0783da96d486ee47848dc20f2245981909c586062e188407e13d",
+      "root": "/home/step/certs/root_ca.crt"
+    }
+  ssh.tpl: |
+    {
+      "type": {{ toJson .Type }},
+      "keyId": {{ toJson .KeyID }},
+      "principals": {{ toJson .Principals }},
+      "extensions": {{ toJson .Extensions }},
+      "criticalOptions": {{ toJson .CriticalOptions }}
+    }
+  x509_leaf.tpl: |
+    {
+      "subject": {{ toJson .Subject }},
+      "sans": {{ toJson .SANs }},
+    {{- if typeIs "*rsa.PublicKey" .Insecure.CR.PublicKey }}
+      "keyUsage": ["keyEncipherment", "digitalSignature"],
+    {{- else }}
+      "keyUsage": ["digitalSignature"],
+    {{- end }}
+      "extKeyUsage": ["serverAuth", "clientAuth"]
+    }

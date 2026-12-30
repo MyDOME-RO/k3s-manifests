@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: step-ca-backup
+  namespace: step-ca
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: step-ca-backup
+  namespace: step-ca
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["step-ca-step-certificates"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    resourceNames: ["step-ca-step-certificates"]
+    verbs: ["get", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["step-ca-step-certificates-0"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: step-ca-backup
+  namespace: step-ca
+subjects:
+  - kind: ServiceAccount
+    name: step-ca-backup
+    namespace: step-ca
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: step-ca-backup
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: step-ca-backup
+  namespace: step-ca
+spec:
+  schedule: "30 3 * * *"
+  suspend: false
+  timeZone: Europe/Bucharest
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          serviceAccountName: step-ca-backup
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 120
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 26
+            supplementalGroups: [1000]
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      statefulset.kubernetes.io/pod-name: step-ca-step-certificates-0
+                  topologyKey: kubernetes.io/hostname
+          containers:
+            - name: backup
+              image: alpine/kubectl:1.37.2@sha256:06c6e028a77b54849182acb93e77f91f6312db02c6232e053212add91309349a
+              command: ["/bin/sh", "/scripts/backup.sh", "/source", "/backup/k3s-infrastructure/step-ca"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 32Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: database
+                  mountPath: /source
+                  readOnly: true
+                - name: nfs-backup
+                  mountPath: /backup
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: database
+              persistentVolumeClaim:
+                claimName: step-ca-database
+                readOnly: true
+            - name: nfs-backup
+              nfs:
+                server: nas.mydome.ro
+                path: /volume4/Backups
+            - name: scripts
+              configMap:
+                name: step-ca-backup-script
