@@ -7,10 +7,5 @@ data:
   configuration.yaml: |
     default_config:
 
-    http:
-      use_x_forwarded_for: true
-      trusted_proxies:
-        - 10.42.0.0/16
-
     recorder:
       db_url: !secret recorder_db_url
