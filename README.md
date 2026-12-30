@@ -152,6 +152,12 @@ until the proxy is trusted:
    add the trusted proxy `10.42.0.0/16` (the pod network).
 3. Confirm the change within five minutes, or Home Assistant reverts it.
 
+The **Additional CA** integration makes Home Assistant trust the MyDOME K3s
+Root CA, mounted from the `mydome-root-ca` trust-manager Bundle into
+`/config/additional_ca`. The integration itself is installed from the
+Marketplace onto the data volume, so reinstall it on a new or wiped volume and
+restart Home Assistant.
+
 ## AdGuard Home
 
 Two replicas run in the `adguard-home` namespace:
