@@ -136,6 +136,12 @@ components; Prometheus waits for its target ConfigMap before starting.
 
 ## Home Assistant
 
+Integration credentials, such as the evohome (Honeywell Total Connect Comfort)
+login, never go in `configuration.yaml`. Add them to `secrets.yaml` inside
+`applications/smarthome/home-assistant-credentials.sops.yaml`
+(`sops edit <file>`), reference them with `!secret`, and bump
+`mydome.ro/config-revision` in the Deployment so the pod restarts.
+
 Home Assistant keeps its HTTP settings on its data volume, not in
 `configuration.yaml`. On a new or wiped volume, the ingress returns HTTP 400
 until the proxy is trusted:
