@@ -16,7 +16,7 @@ spec:
         app.kubernetes.io/name: home-assistant
       annotations:
         # Bump when configuration.yaml changes: subPath mounts need a new pod.
-        mydome.ro/config-revision: "2"
+        mydome.ro/config-revision: "3"
     spec:
       containers:
         - name: home-assistant
