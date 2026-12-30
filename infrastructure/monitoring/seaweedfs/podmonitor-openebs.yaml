@@ -1,0 +1,32 @@
+---
+# Volume group capacity, needed to plan SeaweedFS disk and slot expansion.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: openebs-lvm
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - openebs
+  selector:
+    matchLabels:
+      app: openebs-lvm-node
+  podMetricsEndpoints:
+    - interval: 1m
+      relabelings:
+        # The pod declares no container port, so set the address explicitly.
+        - sourceLabels: [__meta_kubernetes_pod_container_name]
+          regex: openebs-lvm-plugin
+          action: keep
+        - sourceLabels: [__meta_kubernetes_pod_ip]
+          targetLabel: __address__
+          replacement: $1:9500
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: lvm_vg_(free|total)_size_bytes
+          action: keep

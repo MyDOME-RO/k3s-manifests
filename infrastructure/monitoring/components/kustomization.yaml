@@ -4,6 +4,7 @@ resources:
   - ../carbonio
   - ../dashboards
   - ../postgresql
+  - ../seaweedfs
   - ../snmp_exporter
   - ../traefik
   - ../unifi

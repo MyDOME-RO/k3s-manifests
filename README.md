@@ -73,6 +73,22 @@ Grafana currently connects to LDAP without transport encryption; enable
 STARTTLS or LDAPS when the directory server supports it. Alertmanager currently
 uses the chart's null receiver and does not deliver notifications.
 
+### SeaweedFS
+
+[infrastructure/monitoring/seaweedfs](infrastructure/monitoring/seaweedfs)
+scrapes the native SeaweedFS metrics (master, volume, filer and S3) and the
+OpenEBS LVM node plugin, and adds alerts for availability, slot exhaustion, disk
+and volume group capacity, and errors. Grafana has two dashboards in the
+Infrastructure folder:
+
+- **SeaweedFS Overview**: health, total/used/available volume slots, usage per
+  PVC, slot expansion planning and logs.
+- **SeaweedFS Upstream Details**: the dashboard shipped with the SeaweedFS Helm
+  chart. S3 and vector panels stay empty while those features are unused. Update
+  it from the matching chart version when upgrading SeaweedFS.
+
+Alerts are visible in Prometheus, Alertmanager and Grafana only.
+
 ### Logging
 
 The `monitoring` Flux Kustomization also deploys logging:
