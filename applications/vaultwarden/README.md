@@ -13,6 +13,21 @@ Public signups are limited to `@mydome.ro` addresses. Invitations are disabled;
 enable them only after defining an operational invitation workflow and mail
 configuration.
 
+## Email
+
+Vaultwarden submits mail to `smtp-relay.smtp-relay.svc.cluster.local:25`.
+The Vaultwarden namespace is permitted by the relay's NetworkPolicy, provided
+the cluster enforces NetworkPolicies. This internal connection is unauthenticated
+and unencrypted; the relay uses authenticated, certificate-verified STARTTLS
+to the upstream mail server. Vaultwarden configures `vaultwarden@mydome.ro`
+as its sender, but the relay replaces both the envelope sender and From header
+with its upstream account.
+
+The relay does not queue mail and its health checks do not verify delivery.
+After deployment, send a test email to an authorized mailbox and check relay
+logs and receipt. Vaultwarden admin settings stored in `/data/config.json`
+can override environment configuration. Invitations remain disabled.
+
 Database credentials exist as separate SOPS-encrypted Secrets in the
 `postgresql` and `vaultwarden` namespaces. Keep their generated values
 synchronized when deliberately rotating the password. Changing the Secret is

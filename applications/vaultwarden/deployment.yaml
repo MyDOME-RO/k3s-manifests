@@ -30,6 +30,14 @@ spec:
               value: /run/secrets/vaultwarden/database-url
             - name: DATABASE_MAX_CONNS
               value: "10"
+            - name: SMTP_HOST
+              value: smtp-relay.smtp-relay.svc.cluster.local
+            - name: SMTP_PORT
+              value: "25"
+            - name: SMTP_SECURITY
+              value: "off"
+            - name: SMTP_FROM
+              value: vaultwarden@mydome.ro
             - name: SIGNUPS_ALLOWED
               value: "true"
             - name: SIGNUPS_DOMAINS_WHITELIST
