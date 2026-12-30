@@ -21,3 +21,4 @@ spec:
         - semaphore
         - vaultwarden
         - monitoring
+        - smarthome
