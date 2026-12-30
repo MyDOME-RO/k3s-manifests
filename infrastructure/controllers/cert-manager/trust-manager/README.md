@@ -5,7 +5,9 @@ The cert-manager trust-manager chart runs in `cert-manager` and uses
 public CA certificate from the CloudNativePG-managed `postgres-db-ca` Secret
 and the root CA from the `ca.crt` key of the cert-manager-managed
 `postgresql-intermediate-ca` Secret. It writes the trust bundle to ConfigMaps
-in `postgresql` and `vaultwarden`. It does not publish either private key.
+in `postgresql`, `semaphore`, `vaultwarden` and `smarthome`. A new target
+namespace must be added to both the Bundle selector and the chart's
+`app.targetNamespaces`. It does not publish either private key.
 These two roots overlap while the server certificate is migrated. The chart
 also needs ConfigMap access in its release namespace.
 
