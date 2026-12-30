@@ -37,9 +37,22 @@ spec:
                 - -ec
                 - |
                   umask 077
+                  export LC_ALL=C
                   mkdir -p /staging/work
-                  tar -czf /staging/work/data.tar.gz \
-                    --exclude=./.vaultwarden-restore-previous -C /data .
+                  errors=/staging/work/tar-errors
+                  if tar -czf /staging/work/data.tar.gz \
+                    --exclude=./.vaultwarden-restore-previous -C /data . 2>"$errors"; then
+                    cat "$errors" >&2
+                  else
+                    status=$?
+                    cat "$errors" >&2
+                    if [ "$status" -ne 1 ] || \
+                      [ "$(cat "$errors")" != "tar: .: file changed as we read it" ]; then
+                      exit "$status"
+                    fi
+                    echo "Warning: data root changed during best-effort online backup" >&2
+                  fi
+                  rm "$errors"
                   chown -R 26:26 /staging/work
               securityContext:
                 runAsUser: 0

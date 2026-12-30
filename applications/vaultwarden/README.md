@@ -50,6 +50,11 @@ changes during the backup can leave missing or mismatched attachments and other
 files after recovery. A successful backup is not proof of recoverability.
 Test restores regularly in an isolated environment.
 
+SeaweedFS can change the root directory's reported metadata while it is being
+read. The archive step logs and tolerates that specific root-directory warning;
+changes reported for individual files or other archive errors still fail the
+Job. This does not make online backups transactionally consistent.
+
 Each completed backup is a timestamped directory under
 `nas.mydome.ro:/volume4/Backups/k3s-applications/vaultwarden` containing a PostgreSQL
 custom-format dump, a compressed data archive and SHA-256 checksums. A backup
