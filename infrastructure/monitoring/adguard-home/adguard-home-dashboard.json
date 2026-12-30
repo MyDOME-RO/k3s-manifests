@@ -1,0 +1,344 @@
+{
+  "uid": "adguard-home-operations",
+  "title": "AdGuard Home operations",
+  "description": "Cluster-wide DNS filtering, traffic and resources. API totals are rolling gauges, not counters. Query-log counters are best effort since exporter start. Client/domain labels are sensitive. Geographic and ISP metrics are disabled.",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from":"now-6h","to":"now"},
+  "tags": ["adguard-home","dns","mydome"],
+  "links": [{"title":"Prometheus targets","type":"link","url":"https://prometheus.k3s.mydome.ro/targets","targetBlank":true},{"title":"Reference: Grafana Labs 23579","type":"link","url":"https://grafana.com/grafana/dashboards/23579","targetBlank":true}],
+  "templating": {"list":[]},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Healthy monitored DNS instances",
+      "type": "stat",
+      "gridPos": {"x":0,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A","decimals":0},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"sum((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)) or (0 * sum(kube_statefulset_replicas{namespace=\"adguard-home\",statefulset=\"adguard-home\"}))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "Both scrape and all three API calls must succeed. Desired DNS replica count is shown below. Totals may be partial if an instance fails."
+    },
+    {
+      "id": 2,
+      "title": "Protected running instances",
+      "type": "stat",
+      "gridPos": {"x":4,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A","decimals":0},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"sum((adguard_protection_enabled{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))) * on(namespace,pod,endpoint) (adguard_running{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "Count of healthy monitored DNS instances with protection enabled and DNS running. Expected: two."
+    },
+    {
+      "id": 3,
+      "title": "Rolling API queries",
+      "type": "stat",
+      "gridPos": {"x":8,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A","decimals":0},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"sum((adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "Sum of independent rolling API statistics, currently a 30-day window on both replicas. This gauge must not be passed to rate()."
+    },
+    {
+      "id": 4,
+      "title": "Rolling blocked percentage",
+      "type": "stat",
+      "gridPos": {"x":12,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"percent","min":0,"noValue":"N/A","decimals":2},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"100 * sum((adguard_blocked_filtering_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))) / sum((adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "Filtering-blocked totals divided by query totals across the cluster, not an average of replica percentages. Empty windows give N/A."
+    },
+    {
+      "id": 5,
+      "title": "Weighted processing time",
+      "type": "stat",
+      "gridPos": {"x":16,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"N/A","decimals":2},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"sum((adguard_avg_processing_time{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))) * on(namespace,pod,endpoint) (adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))) / sum((adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "API average processing times are in seconds. Weighted by each replica's rolling query count. Empty windows give N/A."
+    },
+    {
+      "id": 6,
+      "title": "Observed queries / second",
+      "type": "stat",
+      "gridPos": {"x":20,"y":0,"w":4,"h":4},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A","decimals":2},"overrides":[]},
+      "options": {"reduceOptions":{"calcs":["lastNotNull"],"values":false},"colorMode":"none","graphMode":"none"},
+      "targets": [
+        {"refId":"A","expr":"sum((rate(adguard_query_type_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":true}
+      ],
+      "description": "Cluster rate of newly observed query-log entries by DNS type. Requires observations and at least two scrapes; excludes pre-exporter history."
+    },
+    {
+      "id": 7,
+      "title": "DNS availability",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":4,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(kube_statefulset_status_replicas_ready{namespace=\"adguard-home\",statefulset=\"adguard-home\"})","legendFormat":"ready","interval":"30s","instant":false},
+        {"refId":"B","expr":"sum(kube_statefulset_replicas{namespace=\"adguard-home\",statefulset=\"adguard-home\"})","legendFormat":"desired","interval":"30s","instant":false},
+        {"refId":"C","expr":"sum((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)) or (0 * sum(kube_statefulset_replicas{namespace=\"adguard-home\",statefulset=\"adguard-home\"}))","legendFormat":"healthy monitored","interval":"30s","instant":false}
+      ],
+      "description": "Ready/desired DNS replicas and successful monitored instances across the cluster."
+    },
+    {
+      "id": 8,
+      "title": "Observed query throughput",
+      "type": "timeseries",
+      "gridPos": {"x":8,"y":4,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum((rate(adguard_query_type_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"cluster total","interval":"30s","instant":false}
+      ],
+      "description": "Best-effort query-log traffic, not a derivative of rolling statistics. Exporter restarts and log gaps can omit traffic."
+    },
+    {
+      "id": 9,
+      "title": "Rolling API totals",
+      "type": "timeseries",
+      "gridPos": {"x":16,"y":4,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum((adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"queries","interval":"30s","instant":false},
+        {"refId":"B","expr":"sum((adguard_blocked_filtering_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"filtering blocked","interval":"30s","instant":false},
+        {"refId":"C","expr":"sum((adguard_replaced_parental{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"parental replacements","interval":"30s","instant":false}
+      ],
+      "description": "These independent rolling gauges can decrease when their window advances or statistics are reset."
+    },
+    {
+      "id": 10,
+      "title": "Query types",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":11,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum by(type) ((rate(adguard_query_type_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"{{type}}","interval":"30s","instant":false}
+      ],
+      "description": "Observed cluster query-log traffic grouped by DNS record type."
+    },
+    {
+      "id": 11,
+      "title": "Filtering and response reasons",
+      "type": "timeseries",
+      "gridPos": {"x":8,"y":11,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum by(reason) ((rate(adguard_query_reason_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"{{reason}}","interval":"30s","instant":false}
+      ],
+      "description": "Reasons reported by AdGuard query logs; they are not DNS RCODEs."
+    },
+    {
+      "id": 12,
+      "title": "Upstream throughput",
+      "type": "timeseries",
+      "gridPos": {"x":16,"y":11,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum by(upstream) ((rate(adguard_query_upstream_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\",upstream!=\"\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"{{upstream}}","interval":"30s","instant":false}
+      ],
+      "description": "Observed cluster query-log traffic grouped by upstream; empty upstream labels are excluded."
+    },
+    {
+      "id": 13,
+      "title": "Cluster latency percentiles",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":18,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"histogram_quantile(0.5, sum by(le) ((rate(adguard_upstream_latency_seconds_bucket{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"p50","interval":"30s","instant":false},
+        {"refId":"B","expr":"histogram_quantile(0.95, sum by(le) ((rate(adguard_upstream_latency_seconds_bucket{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"p95","interval":"30s","instant":false},
+        {"refId":"C","expr":"histogram_quantile(0.99, sum by(le) ((rate(adguard_upstream_latency_seconds_bucket{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"p99","interval":"30s","instant":false}
+      ],
+      "description": "Combined query elapsed-time histogram for entries with an upstream, not wire latency or averaged replica percentiles. Idle windows give gaps."
+    },
+    {
+      "id": 14,
+      "title": "Upstream observed mean elapsed time",
+      "type": "timeseries",
+      "gridPos": {"x":8,"y":18,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum by(upstream) ((rate(adguard_upstream_latency_seconds_sum{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))) / sum by(upstream) ((rate(adguard_upstream_latency_seconds_count{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"{{upstream}}","interval":"30s","instant":false}
+      ],
+      "description": "Combined elapsed-time sums divided by observation counts for each upstream. Query-log milliseconds are converted to seconds by the exporter."
+    },
+    {
+      "id": 15,
+      "title": "Rolling block ratio and processing time",
+      "type": "timeseries",
+      "gridPos": {"x":16,"y":18,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"percent","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"100 * sum((adguard_blocked_filtering_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))) / sum((adguard_dns_queries_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"blocked percentage","interval":"30s","instant":false}
+      ],
+      "description": "Weighted processing time is shown in the overview; filtering ratio uses summed rolling API counts."
+    },
+    {
+      "id": 16,
+      "title": "Top clients: observed queries",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":25,"w":12,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"topk(15, sum by(client) ((increase(adguard_query_client_reason_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__range]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"{{client}}","interval":"30s","instant":false}
+      ],
+      "description": "Sensitive client IPs. Combined entries observed during the selected dashboard range; history before exporter startup is unavailable."
+    },
+    {
+      "id": 17,
+      "title": "Top domains: observed queries",
+      "type": "timeseries",
+      "gridPos": {"x":12,"y":25,"w":12,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"topk(15, sum by(domain) ((increase(adguard_query_domain_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__range]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"{{domain}}","interval":"30s","instant":false}
+      ],
+      "description": "Sensitive queried domains. Counts combine both replicas; only query-log entries observed since exporter startup are available."
+    },
+    {
+      "id": 18,
+      "title": "Top reported blocked domains: API window",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":32,"w":12,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"topk(15, sum by(domain) ((adguard_top_blocked_domain_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"{{domain}}","interval":"30s","instant":false}
+      ],
+      "description": "Sum of each replica's API top list. A domain omitted from a replica's top list is not included: this is not a complete global ranking."
+    },
+    {
+      "id": 19,
+      "title": "Client blocking reasons",
+      "type": "timeseries",
+      "gridPos": {"x":12,"y":32,"w":12,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"topk(15, sum by(client,reason) ((rate(adguard_query_client_reason_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\",reason=~\"Filtered.*\"}[$__rate_interval]) and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"{{client}} / {{reason}}","interval":"30s","instant":false}
+      ],
+      "description": "Sensitive client IPs. Only reported filtering reasons are included; no observations produce no series."
+    },
+    {
+      "id": 20,
+      "title": "Top reported queried domains: API window",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":39,"w":24,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"topk(15, sum by(domain) ((adguard_top_queried_domain_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)))))","legendFormat":"{{domain}}","interval":"30s","instant":false}
+      ],
+      "description": "Sum of each replica's rolling API top list, available without waiting for new query-log observations. Domains omitted from a replica's list are not counted; this is not a complete global ranking."
+    },
+    {
+      "id": 22,
+      "title": "DNS container resources",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":46,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"bytes","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(container_memory_working_set_bytes{namespace=\"adguard-home\",pod=~\"adguard-home-[0-9]+\",container=\"adguard-home\"})","legendFormat":"DNS memory","interval":"30s","instant":false}
+      ],
+      "description": "Combined working-set memory of the actual AdGuard DNS containers, not exporters."
+    },
+    {
+      "id": 23,
+      "title": "DNS CPU cores",
+      "type": "timeseries",
+      "gridPos": {"x":8,"y":46,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(rate(container_cpu_usage_seconds_total{namespace=\"adguard-home\",pod=~\"adguard-home-[0-9]+\",container=\"adguard-home\"}[$__rate_interval]))","legendFormat":"DNS CPU","interval":"30s","instant":false}
+      ],
+      "description": "Combined CPU usage of the actual AdGuard DNS containers, measured in CPU cores."
+    },
+    {
+      "id": 24,
+      "title": "DNS container restarts",
+      "type": "timeseries",
+      "gridPos": {"x":16,"y":46,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(kube_pod_container_status_restarts_total{namespace=\"adguard-home\",pod=~\"adguard-home-[0-9]+\",container=\"adguard-home\"})","legendFormat":"current DNS instances","interval":"30s","instant":false}
+      ],
+      "description": "Sum of current DNS pod lifetime restarts, not a durable lifetime count across rollouts."
+    },
+    {
+      "id": 25,
+      "title": "Exporter collection and scrape health",
+      "type": "timeseries",
+      "gridPos": {"x":0,"y":53,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"})","legendFormat":"successful scrapes","interval":"30s","instant":false},
+        {"refId":"B","expr":"sum((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1)) or (0 * sum(kube_statefulset_replicas{namespace=\"adguard-home\",statefulset=\"adguard-home\"}))","legendFormat":"successful API collections","interval":"30s","instant":false},
+        {"refId":"C","expr":"sum((adguard_running{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} and on(namespace,pod,endpoint) ((adguard_exporter_up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1) and on(namespace,pod,endpoint) (up{job=\"adguard-home-exporter\",namespace=\"adguard-home\"} == 1))))","legendFormat":"DNS running","interval":"30s","instant":false}
+      ],
+      "description": "Successful scrape/API-collection counts and DNS-running status across all monitored instances."
+    },
+    {
+      "id": 26,
+      "title": "Exporter errors and query-log gaps",
+      "type": "timeseries",
+      "gridPos": {"x":8,"y":53,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"sum(rate(adguard_exporter_scrape_errors_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]))","legendFormat":"API errors / second","interval":"30s","instant":false},
+        {"refId":"B","expr":"sum by(reason) (rate(adguard_exporter_querylog_gaps_total{job=\"adguard-home-exporter\",namespace=\"adguard-home\"}[$__rate_interval]))","legendFormat":"log gaps / second: {{reason}}","interval":"30s","instant":false}
+      ],
+      "description": "Failed API calls, polling-limit gaps and log resets affect completeness. Counters do not detect every missed entry during exporter downtime."
+    },
+    {
+      "id": 27,
+      "title": "Slowest API collection loop",
+      "type": "timeseries",
+      "gridPos": {"x":16,"y":53,"w":8,"h":7},
+      "datasource": {"type":"prometheus","uid":"prometheus"},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"N/A"},"overrides":[]},
+      "targets": [
+        {"refId":"A","expr":"max(adguard_exporter_scrape_duration_seconds{job=\"adguard-home-exporter\",namespace=\"adguard-home\"})","legendFormat":"slowest current exporter","interval":"30s","instant":false}
+      ],
+      "description": "Maximum loop duration across current exporters, not a sum or a client DNS response time."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: adguard-home
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: adguard-home
+      rules:
+        - alert: AdGuardHomeMetricsUnavailable
+          expr: |
+            up{job="adguard-home-exporter",namespace="adguard-home"} == 0
+            or absent(up{job="adguard-home-exporter",namespace="adguard-home",target_replica="0"})
+            or absent(up{job="adguard-home-exporter",namespace="adguard-home",target_replica="1"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: AdGuard Home metrics are unavailable
+            description: Check the exporter Deployment, PodMonitor, sample limit and metrics connectivity. DNS pods are independent of the exporters.
+        - alert: AdGuardHomeCollectionFailed
+          expr: adguard_exporter_up{job="adguard-home-exporter",namespace="adguard-home"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: AdGuard Home API collection is failing
+            description: Check exporter logs, the existing credentials Secret and the target replica API. Cached metrics may be stale; cluster panels exclude failed collections.
+        - alert: AdGuardHomeReplicasUnavailable
+          expr: |
+            kube_statefulset_status_replicas_ready{namespace="adguard-home",statefulset="adguard-home"}
+            < kube_statefulset_replicas{namespace="adguard-home",statefulset="adguard-home"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: AdGuard Home has fewer ready DNS replicas than desired
+            description: Check DNS pod readiness, volumes and scheduling. DNS redundancy is reduced.
+        - alert: AdGuardHomeProtectionDisabled
+          expr: |
+            (adguard_protection_enabled{job="adguard-home-exporter",namespace="adguard-home"} == 0)
+            and on(namespace,pod,endpoint)
+            (adguard_exporter_up{job="adguard-home-exporter",namespace="adguard-home"} == 1)
+            and on(namespace,pod,endpoint)
+            (up{job="adguard-home-exporter",namespace="adguard-home"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: AdGuard Home DNS protection is disabled
+            description: At least one healthy monitored replica reports protection disabled. Check the primary configuration and one-way synchronization.
+        - alert: AdGuardHomeQueryLogGaps
+          expr: increase(adguard_exporter_querylog_gaps_total{job="adguard-home-exporter",namespace="adguard-home"}[10m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: AdGuard Home query-log metrics may be incomplete
+            description: The exporter detected a log reset or polling limit gap. Query-log rates and distributions are best effort; rolling API totals are independent.

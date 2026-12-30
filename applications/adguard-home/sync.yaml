@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard-home-sync
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adguard-home-sync
+  template:
+    metadata:
+      labels:
+        app: adguard-home-sync
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          image: ghcr.io/bakito/adguardhome-sync:v0.10.1@sha256:2dc30eedebf07bbb6d2fa8988734cebe41c70f6511829ff1c37b7bc6ab172615
+          args: ["run"]
+          env:
+            - name: CRON
+              value: "*/1 * * * *"
+            - name: RUN_ON_START
+              value: "true"
+            - name: API_PORT
+              value: "0"
+            - name: ORIGIN_URL
+              value: http://adguard-home-0.adguard-home-headless.adguard-home.svc.cluster.local:8080
+            - name: REPLICA1_URL
+              value: http://adguard-home-1.adguard-home-headless.adguard-home.svc.cluster.local:8080
+            - name: ORIGIN_USERNAME
+              value: adguard-home-admin
+            - name: REPLICA1_USERNAME
+              value: adguard-home-admin
+            - name: ORIGIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-credentials
+                  key: password
+            - name: REPLICA1_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-credentials
+                  key: password
+            - name: FEATURES_DHCP_SERVER_CONFIG
+              value: "false"
+            - name: FEATURES_DHCP_STATIC_LEASES
+              value: "false"
+            - name: FEATURES_TLS_CONFIG
+              value: "false"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

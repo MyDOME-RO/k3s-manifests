@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard-home-exporter
+  namespace: adguard-home
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: adguard-home-exporter
+  template:
+    metadata:
+      labels:
+        app: adguard-home-exporter
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: primary
+          image: ghcr.io/znandev/adguardexporter:v1.3.0@sha256:6cada0d32fcb2cc9123d8da268616d9cef79b7c951697eb2a59cea38918bea1a
+          env:
+            - name: ADGUARD_HOST
+              value: http://adguard-home-0.adguard-home-headless.adguard-home.svc.cluster.local:8080
+            - name: ADGUARD_USER
+              value: adguard-home-admin
+            - name: ADGUARD_PASS_FILE
+              value: /credentials/password
+            - name: EXPORTER_PORT
+              value: "9617"
+            - name: SCRAPE_INTERVAL
+              value: "15"
+            - name: QUERYLOG_MAX_ENTRIES
+              value: "5000"
+            - name: DISABLE_METRICS
+              value: client_geo_queries,blocked_geo_queries,query_isp
+            - name: LOG_LEVEL
+              value: WARN
+          ports:
+            - name: metrics-primary
+              containerPort: 9617
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics-primary
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: metrics-primary
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
+        - name: secondary
+          image: ghcr.io/znandev/adguardexporter:v1.3.0@sha256:6cada0d32fcb2cc9123d8da268616d9cef79b7c951697eb2a59cea38918bea1a
+          env:
+            - name: ADGUARD_HOST
+              value: http://adguard-home-1.adguard-home-headless.adguard-home.svc.cluster.local:8080
+            - name: ADGUARD_USER
+              value: adguard-home-admin
+            - name: ADGUARD_PASS_FILE
+              value: /credentials/password
+            - name: EXPORTER_PORT
+              value: "9618"
+            - name: SCRAPE_INTERVAL
+              value: "15"
+            - name: QUERYLOG_MAX_ENTRIES
+              value: "5000"
+            - name: DISABLE_METRICS
+              value: client_geo_queries,blocked_geo_queries,query_isp
+            - name: LOG_LEVEL
+              value: WARN
+          ports:
+            - name: metrics-replica
+              containerPort: 9618
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics-replica
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: metrics-replica
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
+      volumes:
+        - name: credentials
+          secret:
+            secretName: adguard-credentials
+            defaultMode: 0440
+            items:
+              - key: password
+                path: password
