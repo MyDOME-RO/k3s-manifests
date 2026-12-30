@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: postgres-db-homeassistant
+  namespace: postgresql
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: homeassistant
+  owner: homeassistant
+  databaseReclaimPolicy: retain
+  cluster:
+    name: postgres-db

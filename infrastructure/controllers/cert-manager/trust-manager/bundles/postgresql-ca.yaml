@@ -21,3 +21,4 @@ spec:
             - postgresql
             - semaphore
             - vaultwarden
+            - smarthome
