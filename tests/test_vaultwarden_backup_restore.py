@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "applications/vaultwarden/scripts"))
 import backup
@@ -41,6 +43,48 @@ def backup_set(directory):
 
 
 class BackupTests(unittest.TestCase):
+    def test_archive_init_tolerates_only_root_directory_change(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "applications/vaultwarden/backup.yaml"
+        manifest = yaml.safe_load(manifest_path.read_text())
+        init = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"][0]
+        script = init["command"][-1]
+        warning = "tar: .: file changed as we read it"
+        cases = (
+            (0, "", True),
+            (1, warning + "\n", True),
+            (1, "tar: ./attachment: file changed as we read it\n", False),
+            (1, warning + "\ntar: ./attachment: file changed as we read it\n", False),
+            (2, warning + "\n", False),
+        )
+        for status, stderr, succeeds in cases:
+            with self.subTest(status=status, stderr=stderr), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                binaries = root / "bin"
+                binaries.mkdir()
+                for name, body in (
+                    ("tar", 'printf "%s" "$TAR_STDERR" >&2\nexit "$TAR_STATUS"\n'),
+                    ("chown", ': > "$CHOWN_MARKER"\n'),
+                ):
+                    executable = binaries / name
+                    executable.write_text("#!/bin/sh\n" + body)
+                    executable.chmod(0o755)
+                marker = root / "chown-called"
+                env = os.environ.copy()
+                env.update({
+                    "PATH": str(binaries) + os.pathsep + env["PATH"],
+                    "TAR_STATUS": str(status),
+                    "TAR_STDERR": stderr,
+                    "CHOWN_MARKER": str(marker),
+                })
+                result = subprocess.run(
+                    ["/bin/sh", "-ec", script.replace("/staging/work", str(root / "work"))],
+                    env=env, capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode == 0, succeeds)
+                self.assertEqual(marker.exists(), succeeds)
+                if status == 1 and succeeds:
+                    self.assertIn("best-effort online backup", result.stderr)
+
     def test_database_url_uses_verified_tls_and_decodes_credentials(self):
         url = "postgresql://vaultwarden:p%40ss%3Aword@postgres-db-rw.postgresql.svc.cluster.local:5432/vaultwarden"
         with patch.object(Path, "read_text", return_value=url):
