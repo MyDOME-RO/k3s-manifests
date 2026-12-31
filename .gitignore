@@ -5,6 +5,9 @@
 # Local plaintext SNMP exporter configuration
 /infrastructure/monitoring/snmp_exporter/snmp-config.yaml
 
+# Issued device certificates and unencrypted private keys
+certificates_tmp/
+
 # Python validation helpers
 __pycache__/
 *.py[cod]

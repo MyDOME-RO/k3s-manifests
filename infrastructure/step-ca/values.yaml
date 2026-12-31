@@ -1,0 +1,20 @@
+bootstrap:
+  enabled: false
+  configmaps: false
+  secrets: false
+
+inject:
+  enabled: false
+
+existingSecrets:
+  enabled: true
+  ca: true
+
+ca:
+  db:
+    existingClaim: step-ca-database
+
+service:
+  type: ClusterIP
+  port: 443
+  targetPort: 9000
