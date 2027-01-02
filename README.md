@@ -152,6 +152,13 @@ until the proxy is trusted:
    add the trusted proxy `10.42.0.0/16` (the pod network).
 3. Confirm the change within five minutes, or Home Assistant reverts it.
 
+The `traefik-vip` Service uses `externalTrafficPolicy: Local` to preserve
+client IPs before Traefik adds `X-Forwarded-For`. Kube-vip's per-Service
+election advertises the VIP only from a node with a local Traefik endpoint.
+Keep both this policy and Home Assistant's forwarded-header trust enabled;
+otherwise authentication logs may show node or proxy addresses instead of
+the original client.
+
 The **Additional CA** integration makes Home Assistant trust the MyDOME K3s
 Root CA, mounted from the `mydome-root-ca` trust-manager Bundle into
 `/config/additional_ca`. The integration itself is installed from the
