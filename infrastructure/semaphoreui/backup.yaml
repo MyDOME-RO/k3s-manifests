@@ -27,7 +27,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: pg-dump
-              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              image: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
               command:
                 - /bin/sh
                 - -ec
