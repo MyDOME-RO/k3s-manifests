@@ -9,7 +9,7 @@ metadata:
 spec:
   chart: loki
   repo: https://grafana-community.github.io/helm-charts
-  version: "22.8.1"
+  version: "22.8.4"
   targetNamespace: monitoring
   # Retries until the stack has installed the ServiceMonitor CRD.
   failurePolicy: reinstall
